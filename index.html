@@ -335,6 +335,11 @@ html[data-mode="dark"] { color-scheme: dark; --bg: #14171f; --card: #1e2330; --t
         </div>
       </div>
       <div>
+        <div style="margin-bottom:12px;">
+          <div class="lbl" data-i18n="cloudTitle">Cloud sync</div>
+          <div id="cloudStatus" class="sub">...</div>
+          <button class="sm ghost" id="cloudNow" data-i18n="cloudNow" style="width:100%;margin-top:6px;">Ekhon sync korun</button>
+        </div>
         <button class="sm ghost" id="darkBtn" style="width:100%;margin-bottom:12px;">Dark mode</button>
       </div>
       <div>
@@ -415,7 +420,10 @@ const T = {
     save: "সেভ", back: "ফিরে যান", nbSaved: "নোট সেভ হয়েছে", nbEmpty: "কোনো নোট নেই", nbNeed: "শিরোনাম বা লেখা দিন",
     repeatMonthly: "প্রতি মাসে এভাবে repeat", repeatTitle: "মাসিক repeat", tplDel: "বন্ধ করুন", editLbl: "ঠিক করুন",
     csvKharch: "আয়-খরচ CSV", csvLoan: "ধার-দেনা CSV", csvDone: "CSV ডাউনলোড শুরু হয়েছে", darkBtn: "ডার্ক মোড",
-    nbTagPh: "ফোল্ডার / ট্যাগ (যেমন: কাজ, বাড়ি)", nbPhotos: "ছবি", nbAll: "সব", tplAdded: "মাসিক repeat চালু হয়েছে", tplRemoved: "repeat বন্ধ হয়েছে"
+    nbTagPh: "ফোল্ডার / ট্যাগ (যেমন: কাজ, বাড়ি)", nbPhotos: "ছবি", nbAll: "সব", tplAdded: "মাসিক repeat চালু হয়েছে", tplRemoved: "repeat বন্ধ হয়েছে",
+    cloudTitle: "ক্লাউড সিঙ্ক", cloudNow: "এখনই সিঙ্ক করুন", cloudOn: "ক্লাউড সিঙ্ক চালু আছে",
+    cloudErr: "সিঙ্ক হচ্ছে না (ইন্টারনেট বা Firebase সেটিং দেখুন)", cloudSyncing: "সিঙ্ক হচ্ছে...",
+    cloudTooBig: "ডাটা অনেক বড়, ক্লাউডে যাচ্ছে না", cloudDone: "সিঙ্ক সম্পন্ন"
   },
   en: {
     appTitle: "My Ledger", tabKhoroch: "Spending", tabLoan: "Loans", tabNote: "Reminders", tabReport: "Report",
@@ -459,7 +467,10 @@ const T = {
     save: "Save", back: "Back", nbSaved: "Note saved", nbEmpty: "No notes yet", nbNeed: "Add a title or text",
     repeatMonthly: "Repeat every month", repeatTitle: "Monthly repeats", tplDel: "Stop", editLbl: "Edit",
     csvKharch: "Income/Expense CSV", csvLoan: "Loans CSV", csvDone: "CSV download started", darkBtn: "Dark mode",
-    nbTagPh: "Folder / tag (e.g. work, home)", nbPhotos: "Photos", nbAll: "All", tplAdded: "Monthly repeat added", tplRemoved: "Repeat stopped"
+    nbTagPh: "Folder / tag (e.g. work, home)", nbPhotos: "Photos", nbAll: "All", tplAdded: "Monthly repeat added", tplRemoved: "Repeat stopped",
+    cloudTitle: "Cloud sync", cloudNow: "Sync now", cloudOn: "Cloud sync is on",
+    cloudErr: "Sync failed (check internet or Firebase setup)", cloudSyncing: "Syncing...",
+    cloudTooBig: "Data too large for cloud", cloudDone: "Sync complete"
   }
 };
 let lang = "bn";
@@ -487,6 +498,9 @@ const NB_KEY = "nijer-hisab-notebook-v1";
 const SET_KEY = "nijer-hisab-settings-v1";
 const NOTIFY_KEY = "nijer-hisab-notified-v1";
 const REC_KEY = "nijer-hisab-recur-v1";
+const LOCAL_TS_KEY = "nijer-hisab-localts-v1";
+const CLOUD_KEYS = [KEY, LOAN_KEY, NOTE_KEY, NB_KEY, REC_KEY, CAT_KEY, CATTYPE_KEY, CATORDER_KEY, SET_KEY];
+let applyingRemote = false, cloudActive = false, syncTimer = null;
 
 const CATS = [
   { n: "Khabar", i: "🍽️" }, { n: "Bazar", i: "🥕" }, { n: "Bari bhara", i: "🏠" },
@@ -529,7 +543,7 @@ let genSeq = 0;
 
 /* ================= HELPERS ================= */
 function persist(key, data) {
-  try { localStorage.setItem(key, JSON.stringify(data)); return true; }
+  try { localStorage.setItem(key, JSON.stringify(data)); if (cloudActive && !applyingRemote && CLOUD_KEYS.includes(key)) scheduleSync(); return true; }
   catch (e) { showMsg(t("storageErr"), true); return false; }
 }
 function loadAll() {
@@ -1744,6 +1758,110 @@ document.getElementById("tabNote").addEventListener("click", () => { showTab("no
 document.getElementById("tabReport").addEventListener("click", () => { showTab("report"); renderReport(); });
 document.getElementById("quickNote").addEventListener("click", () => { showTab("notes"); closeEditor(); });
 
+/* ================= CLOUD SYNC (Firebase) ================= */
+function whenCloudReady() {
+  return new Promise(res => {
+    if (window.cloudPush && window.cloudPull) return res();
+    window.addEventListener("cloud-ready", () => res(), { once: true });
+  });
+}
+function setCloudStatus(text) {
+  const el = document.getElementById("cloudStatus");
+  if (el) el.textContent = text;
+}
+function hasLocalData() { return items.length + loans.length + notes.length + nb.length > 0; }
+function buildPayload() {
+  return {
+    updatedAt: Number(localStorage.getItem(LOCAL_TS_KEY)) || Date.now(),
+    data: {
+      items,
+      loans: loans.map(l => Object.assign({}, l, { files: [] })),
+      notes,
+      nb: nb.map(n => Object.assign({}, n, { files: [] })),
+      recurring, customCats, catTypes, catOrder, settings
+    }
+  };
+}
+function scheduleSync() {
+  localStorage.setItem(LOCAL_TS_KEY, String(Date.now()));
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushCloud, 1500);
+}
+async function pushCloud() {
+  if (!window.cloudPush) return false;
+  try {
+    const p = JSON.parse(JSON.stringify(buildPayload()));
+    if (JSON.stringify(p).length > 900000) { showMsg(t("cloudTooBig"), true); return false; }
+    await window.cloudPush(p);
+    setCloudStatus(t("cloudOn"));
+    return true;
+  } catch (e) {
+    setCloudStatus(t("cloudErr"));
+    return false;
+  }
+}
+function applyPayload(p) {
+  const d = p.data || {};
+  const oldLoanFiles = {}, oldNbFiles = {};
+  loans.forEach(l => { oldLoanFiles[l.id] = l.files || []; });
+  nb.forEach(n => { oldNbFiles[n.id] = n.files || []; });
+  applyingRemote = true;
+  try {
+    items = d.items || [];
+    loans = (d.loans || []).map(l => Object.assign({ phone: "", ddate: "", files: [] }, l, { files: oldLoanFiles[l.id] || [] }));
+    notes = (d.notes || []).map(n => Object.assign({ time: "", repeat: "none", done: false, date: "" }, n));
+    nb = (d.nb || []).map(n => Object.assign({}, n, { files: oldNbFiles[n.id] || [] }));
+    recurring = d.recurring || [];
+    customCats = d.customCats || [];
+    catTypes = d.catTypes || {};
+    catOrder = d.catOrder || [];
+    if (d.settings) settings = Object.assign({ lang: "bn", hsv: null, pin: "" }, d.settings);
+    persist(KEY, items); persist(LOAN_KEY, loans); persist(NOTE_KEY, notes); persist(NB_KEY, nb);
+    persist(REC_KEY, recurring); persist(CAT_KEY, customCats); persist(CATTYPE_KEY, catTypes);
+    persist(CATORDER_KEY, catOrder); persist(SET_KEY, settings);
+    localStorage.setItem(LOCAL_TS_KEY, String(p.updatedAt));
+  } finally {
+    applyingRemote = false;
+  }
+  lang = settings.lang || "bn";
+  if (settings.hsv) applyColor(settings.hsv, false);
+  applyMode();
+  applyLang();
+}
+// Newest copy wins: if cloud was changed after this phone's last edit, cloud data is loaded.
+async function pullCloud() {
+  const remote = await window.cloudPull();
+  if (!remote) return "none";
+  const localTs = Number(localStorage.getItem(LOCAL_TS_KEY)) || 0;
+  if ((remote.updatedAt || 0) > localTs) { applyPayload(remote); return "pulled"; }
+  return "local";
+}
+async function startCloud() {
+  await whenCloudReady();
+  setCloudStatus(t("cloudSyncing"));
+  try {
+    const r = await pullCloud();
+    cloudActive = true;
+    if (r !== "pulled" && (r === "local" || hasLocalData())) await pushCloud();
+    setCloudStatus(t("cloudOn"));
+  } catch (e) {
+    cloudActive = true;
+    setCloudStatus(t("cloudErr"));
+  }
+}
+document.getElementById("cloudNow").addEventListener("click", async () => {
+  await whenCloudReady();
+  setCloudStatus(t("cloudSyncing"));
+  try {
+    const r = await pullCloud();
+    if (r !== "pulled") await pushCloud();
+    showMsg(t("cloudDone"));
+    setCloudStatus(t("cloudOn"));
+  } catch (e) {
+    setCloudStatus(t("cloudErr"));
+  }
+});
+
 /* ================= BACKUP ================= */
 document.getElementById("exportBtn").addEventListener("click", async () => {
   const loansOut = await resolveFiles(loans);
@@ -1808,6 +1926,7 @@ applyMode();
 applyLang();
 handleParams();
 migrateLegacy().then(() => renderAll()).catch(() => {});
+startCloud();
 drawWheel();
 checkLock();
 notifyDue();
@@ -1815,6 +1934,37 @@ setInterval(notifyDue, 30 * 60 * 1000);
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyATmIMPMvW1AY8Hu9wHtPNU7L-b39Xkcds",
+  authDomain: "my-khoros.firebaseapp.com",
+  projectId: "my-khoros",
+  storageBucket: "my-khoros.firebasestorage.app",
+  messagingSenderId: "846834324614",
+  appId: "1:846834324614:web:b36fede242880db0edad07"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+async function currentUid() {
+  if (!auth.currentUser) await signInAnonymously(auth);
+  return auth.currentUser.uid;
+}
+window.cloudPush = async payload => {
+  const uid = await currentUid();
+  await setDoc(doc(db, "hisab", uid, "data", "main"), payload);
+};
+window.cloudPull = async () => {
+  const uid = await currentUid();
+  const snap = await getDoc(doc(db, "hisab", uid, "data", "main"));
+  return snap.exists() ? snap.data() : null;
+};
+window.dispatchEvent(new Event("cloud-ready"));
 </script>
 </body>
 </html>
