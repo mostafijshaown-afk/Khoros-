@@ -1795,7 +1795,7 @@ async function pushCloud() {
   try {
     const p = JSON.parse(JSON.stringify(buildPayload()));
     if (JSON.stringify(p).length > 900000) { showMsg(t("cloudTooBig"), true); return false; }
-    await window.cloudPush(p);
+    await withTimeout(window.cloudPush(p), 12000);
     setCloudStatus(t("cloudOn"));
     return true;
   } catch (e) {
@@ -1832,8 +1832,14 @@ function applyPayload(p) {
   applyLang();
 }
 // Newest copy wins: if cloud was changed after this phone's last edit, cloud data is loaded.
+function withTimeout(promise, ms) {
+  return new Promise((res, rej) => {
+    const timer = setTimeout(() => rej(new Error("timeout")), ms);
+    promise.then(v => { clearTimeout(timer); res(v); }, e => { clearTimeout(timer); rej(e); });
+  });
+}
 async function pullCloud() {
-  const remote = await window.cloudPull();
+  const remote = await withTimeout(window.cloudPull(), 12000);
   if (!remote) return "none";
   const localTs = Number(localStorage.getItem(LOCAL_TS_KEY)) || 0;
   if ((remote.updatedAt || 0) > localTs) { applyPayload(remote); return "pulled"; }
