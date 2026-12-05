@@ -423,7 +423,8 @@ const T = {
     nbTagPh: "ফোল্ডার / ট্যাগ (যেমন: কাজ, বাড়ি)", nbPhotos: "ছবি", nbAll: "সব", tplAdded: "মাসিক repeat চালু হয়েছে", tplRemoved: "repeat বন্ধ হয়েছে",
     cloudTitle: "ক্লাউড সিঙ্ক", cloudNow: "এখনই সিঙ্ক করুন", cloudOn: "ক্লাউড সিঙ্ক চালু আছে",
     cloudErr: "সিঙ্ক হচ্ছে না (ইন্টারনেট বা Firebase সেটিং দেখুন)", cloudSyncing: "সিঙ্ক হচ্ছে...",
-    cloudTooBig: "ডাটা অনেক বড়, ক্লাউডে যাচ্ছে না", cloudDone: "সিঙ্ক সম্পন্ন"
+    cloudTooBig: "ডাটা অনেক বড়, ক্লাউডে যাচ্ছে না", cloudDone: "সিঙ্ক সম্পন্ন",
+    cloudNoLoad: "Firebase লোড হচ্ছে না (internet বা network চেক করুন)"
   },
   en: {
     appTitle: "My Ledger", tabKhoroch: "Spending", tabLoan: "Loans", tabNote: "Reminders", tabReport: "Report",
@@ -470,7 +471,8 @@ const T = {
     nbTagPh: "Folder / tag (e.g. work, home)", nbPhotos: "Photos", nbAll: "All", tplAdded: "Monthly repeat added", tplRemoved: "Repeat stopped",
     cloudTitle: "Cloud sync", cloudNow: "Sync now", cloudOn: "Cloud sync is on",
     cloudErr: "Sync failed (check internet or Firebase setup)", cloudSyncing: "Syncing...",
-    cloudTooBig: "Data too large for cloud", cloudDone: "Sync complete"
+    cloudTooBig: "Data too large for cloud", cloudDone: "Sync complete",
+    cloudNoLoad: "Firebase did not load (check internet / network)"
   }
 };
 let lang = "bn";
@@ -1761,8 +1763,9 @@ document.getElementById("quickNote").addEventListener("click", () => { showTab("
 /* ================= CLOUD SYNC (Firebase) ================= */
 function whenCloudReady() {
   return new Promise(res => {
-    if (window.cloudPush && window.cloudPull) return res();
-    window.addEventListener("cloud-ready", () => res(), { once: true });
+    if (window.cloudPush && window.cloudPull) return res(true);
+    const timer = setTimeout(() => res(false), 8000);
+    window.addEventListener("cloud-ready", () => { clearTimeout(timer); res(true); }, { once: true });
   });
 }
 function setCloudStatus(text) {
@@ -1837,7 +1840,7 @@ async function pullCloud() {
   return "local";
 }
 async function startCloud() {
-  await whenCloudReady();
+  if (!(await whenCloudReady())) { setCloudStatus(t("cloudNoLoad")); return; }
   setCloudStatus(t("cloudSyncing"));
   try {
     const r = await pullCloud();
