@@ -1772,6 +1772,10 @@ function setCloudStatus(text) {
   const el = document.getElementById("cloudStatus");
   if (el) el.textContent = text;
 }
+function errText(e) {
+  if (!e) return "unknown";
+  return (e.code ? e.code + ": " : "") + (e.message || String(e));
+}
 function hasLocalData() { return items.length + loans.length + notes.length + nb.length > 0; }
 function buildPayload() {
   return {
@@ -1799,7 +1803,7 @@ async function pushCloud() {
     setCloudStatus(t("cloudOn"));
     return true;
   } catch (e) {
-    setCloudStatus(t("cloudErr"));
+    setCloudStatus(t("cloudErr") + " | " + errText(e));
     return false;
   }
 }
@@ -1855,7 +1859,7 @@ async function startCloud() {
     setCloudStatus(t("cloudOn"));
   } catch (e) {
     cloudActive = true;
-    setCloudStatus(t("cloudErr"));
+    setCloudStatus(t("cloudErr") + " | " + errText(e));
   }
 }
 document.getElementById("cloudNow").addEventListener("click", async () => {
