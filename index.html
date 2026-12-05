@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nijer Hisab</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3b6fe0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --card: #ffffff; --text: #1d2433; --muted: #6b7385;
+  --accent: #3b6fe0; --income: #1f9d55; --expense: #d64545; --border: #e3e7ef; --warn: #d98a1e;
+  --soft: #eef2fb;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Bengali", sans-serif;
+  background: var(--bg); color: var(--text); min-height: 100vh;
+}
+.wrap { max-width: 520px; margin: 0 auto; padding: 12px; }
+.head { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 12px; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+.hbtns { display: flex; gap: 8px; }
+.gear { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; font-size: 18px; border-radius: 12px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.tabs button, .subtabs button, .filters button {
+  flex: 1; background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 10px 4px; font-size: 14px;
+}
+.tabs button.on, .subtabs button.on, .filters button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.subtabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+.summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; }
+.summary .label { font-size: 12px; color: var(--muted); }
+.summary .val { font-size: 16px; font-weight: 700; margin-top: 4px; }
+.inc { color: var(--income); }
+.exp { color: var(--expense); }
+form { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input, textarea, select {
+  width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--bg); color: var(--text); font-size: 15px; min-width: 0; font-family: inherit;
+}
+.types { display: flex; gap: 8px; }
+.types label { flex: 1; text-align: center; padding: 10px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; font-size: 14px; }
+.types input { display: none; }
+.types label:has(input:checked) { border-color: var(--accent); background: var(--bg); font-weight: 700; }
+.lbl { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check input { width: auto; }
+button { padding: 12px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); font-size: 13px; padding: 8px 10px; }
+button.sm { font-size: 13px; padding: 9px 10px; }
+button.danger { background: transparent; color: var(--expense); border: 1px solid var(--border); font-size: 13px; padding: 8px 10px; }
+button:disabled { opacity: .6; }
+.monthnav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.monthnav strong { font-size: 15px; }
+.catgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.catgrid.collapsed .tile:nth-child(n+5) { display: none; }
+.tile { min-width: 0; overflow: hidden; overflow-wrap: anywhere; background: var(--soft); border: 2px solid transparent; border-radius: 10px; padding: 6px 2px; color: var(--text); font-size: 11px; font-weight: 500; text-align: center; cursor: pointer; }
+.tile .ic { font-size: 18px; display: block; margin-bottom: 1px; }
+.tile.sel { border-color: var(--accent); }
+.tdel { display: inline-block; margin-left: 4px; color: var(--expense); font-weight: 700; }
+.arranging .tile { cursor: grab; outline: 1px dashed var(--accent); touch-action: none; user-select: none; }
+.bd-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; padding: 6px 0; }
+.donutwrap { display: flex; gap: 12px; align-items: center; }
+.donut { flex: 0 0 130px; }
+.legend2 { flex: 1; min-width: 0; font-size: 13px; }
+.lrow { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0; }
+.lsw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.bar { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; grid-column: 1 / -1; }
+.bar > div { height: 100%; }
+.list { list-style: none; margin: 0; padding: 0; }
+.item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+.item:last-child { border-bottom: none; }
+.item .meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.item .amt { font-weight: 700; white-space: nowrap; }
+.del { background: none; color: var(--muted); padding: 4px 6px; font-size: 18px; border: none; }
+.empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 14px; }
+.filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.person { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.prow { display: flex; align-items: center; gap: 10px; }
+.av { width: 40px; height: 40px; border-radius: 50%; background: var(--soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.pname { flex: 1; min-width: 0; }
+.pname b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub { font-size: 12px; color: var(--muted); }
+.pamt { font-weight: 700; text-align: right; white-space: nowrap; }
+.pamt small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--soft); color: var(--muted); }
+.pill.inc { color: var(--income); }
+.pill.exp { color: var(--expense); }
+.pbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.panel { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+.payrow { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.payrow .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.overdue { color: var(--warn); }
+.thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
+.hidden { display: none !important; }
+.msg { position: sticky; top: 8px; z-index: 5; background: var(--accent); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; margin-bottom: 12px; text-align: center; }
+.msg.err { background: var(--expense); }
+.lb { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+.lb img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+.note { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+.note.due { border-color: var(--warn); }
+.note .txt { flex: 1; min-width: 0; word-break: break-word; }
+.note .when { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.nbcard { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+.nbcard b { display: block; margin-bottom: 4px; }
+.nbcard .prev { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doneSec summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
+.setbox { display: grid; gap: 12px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg button { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+.seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.wheelwrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#wheel { width: 240px; height: 240px; max-width: 100%; touch-action: none; }
+.swatch { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--border); }
+.previewrow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.chart { display: flex; align-items: flex-end; gap: 4px; height: 170px; border-bottom: 1px solid var(--border); padding-top: 6px; }
+.mcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; }
+.mbars { flex: 1; width: 100%; display: flex; align-items: flex-end; gap: 2px; }
+.mb { flex: 1; border-radius: 4px 4px 0 0; min-height: 0; }
+.mb.inc { background: var(--income); }
+.mb.exp { background: var(--expense); }
+.mlbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
+.legend { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; gap: 10px; align-items: center; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.dot.inc { background: var(--income); }
+.dot.exp { background: var(--expense); }
+html[data-mode="dark"] { color-scheme: dark; --bg: #14171f; --card: #1e2330; --text: #e8ecf4; --muted: #9aa3b5; --border: #2c3344; --soft: #252b3a; --income: #3fbf74; --expense: #f06a6a; }
+.editrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.thumbs2 { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs2 .wrapimg { position: relative; }
+.thumbs2 img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; }
+.thumbs2 .x { position: absolute; top: -6px; right: -6px; background: var(--expense); color: #fff; border-radius: 50%; width: 20px; height: 20px; text-align: center; line-height: 20px; font-size: 13px; cursor: pointer; }
+.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tagchips button { padding: 6px 10px; font-size: 13px; background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+.tagchips button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.lock { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.lockbox { width: 100%; max-width: 320px; display: grid; gap: 12px; text-align: center; }
+.lockbox input { text-align: center; font-size: 22px; letter-spacing: 8px; }
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lock" class="lock hidden">
+  <div class="lockbox">
+    <h2 data-i18n="lockTitle">PIN din</h2>
+    <input type="password" id="lockPin" inputmode="numeric" maxlength="4" autocomplete="off">
+    <button id="unlockBtn" data-i18n="unlock">Khulun</button>
+    <div id="lockMsg" class="sub"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="head">
+    <h1 data-i18n="appTitle">Nijer Hisab</h1>
+    <div class="hbtns">
+      <button class="gear" id="quickNote" aria-label="Notes">📝</button>
+      <button class="gear" id="openSettings" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+  <div id="msg" class="msg hidden"></div>
+  <div id="dueBanner"></div>
+
+  <div class="tabs">
+    <button class="on" id="tabKhoroch" data-i18n="tabKhoroch">Khoroch</button>
+    <button id="tabLoan" data-i18n="tabLoan">Dar / Nil</button>
+    <button id="tabNote" data-i18n="tabNote">Reminder</button>
+    <button id="tabReport" data-i18n="tabReport">Report</button>
+  </div>
+
+  <!-- KHOROCH -->
+  <div id="viewKhoroch">
+    <div class="subtabs">
+      <button class="on" id="subIncome" data-i18n="subAay">Aay</button>
+      <button id="subExpense" data-i18n="subKharch">Kharch</button>
+    </div>
+    <div id="khorochBox"></div>
+  </div>
+
+  <!-- DAR / NIL -->
+  <div id="viewLoan" class="hidden">
+    <div class="subtabs">
+      <button class="on" id="subNew" data-i18n="subNew">Notun</button>
+      <button id="subHisab" data-i18n="subHisab">Hisab</button>
+    </div>
+    <div id="loanPage1">
+      <div class="card">
+        <h2 data-i18n="newLoan">Notun dar / nil</h2>
+        <form id="loanForm">
+          <div class="types">
+            <label><input type="radio" name="ltype" value="dar" checked><span data-i18n="dilam">Dilam (dar)</span></label>
+            <label><input type="radio" name="ltype" value="nil"><span data-i18n="nilam">Nilam (nil)</span></label>
+          </div>
+          <input type="text" id="person" list="personList" data-i18n-ph="namePh" placeholder="Nam" maxlength="60" required>
+          <datalist id="personList"></datalist>
+          <input type="tel" id="phone" data-i18n-ph="phonePh" placeholder="Phone number (optional)" maxlength="20">
+          <div class="row">
+            <input type="number" id="lamount" data-i18n-ph="amountPh" placeholder="Poriman (Tk)" min="0" step="0.01" required>
+            <input type="date" id="ldate" required>
+          </div>
+          <div>
+            <div class="lbl" data-i18n="dueDate">Ferot dewar tarikh (optional)</div>
+            <input type="date" id="ddate">
+          </div>
+          <input type="text" id="lnote" data-i18n-ph="lnotePh" placeholder="Biboron" maxlength="120">
+          <div>
+            <div class="lbl" data-i18n="docs">Chhobi / doc (optional)</div>
+            <input type="file" id="files" accept="image/*" multiple>
+          </div>
+          <button type="submit" id="loanSubmit" data-i18n="submit">Jog korun</button>
+        </form>
+      </div>
+    </div>
+    <div id="loanPage2" class="hidden">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div class="card" style="margin:0;background:#1f9d55;color:#fff;border:none;">
+          <div style="font-size:13px;opacity:.9;" data-i18n="paona">Paona</div>
+          <div style="font-size:20px;font-weight:700;" id="owedToMe">0</div>
+          <div style="font-size:12px;opacity:.9;" id="owedCount">0</div>
+        </div>
+        <div class="card" style="margin:0;background:#d64545;color:#fff;border:none;">
+          <div style="font-size:13px;opacity:.9;" data-i18n="dena">Dena</div>
+          <div style="font-size:20px;font-weight:700;" id="iOwe">0</div>
+          <div style="font-size:12px;opacity:.9;" id="oweCount">0</div>
+        </div>
+      </div>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+        <span data-i18n="netBaki">Net baki</span>
+        <strong id="netLoan">0</strong>
+      </div>
+      <div class="filters">
+        <button class="on" data-f="all" data-i18n="fAll">Sob</button>
+        <button data-f="owed" data-i18n="fOwed">Paona</button>
+        <button data-f="owe" data-i18n="fOwe">Dena</button>
+      </div>
+      <div id="personBox"></div>
+    </div>
+  </div>
+
+  <!-- REMINDERS -->
+  <div id="viewNote" class="hidden">
+    <div class="card">
+      <h2 data-i18n="newReminder">Notun reminder</h2>
+      <form id="noteForm">
+        <input type="text" id="noteText" data-i18n-ph="reminderPh" placeholder="Ki mone korabo (jemon: bidyut bill)" maxlength="200" required>
+        <div class="row">
+          <div>
+            <div class="lbl" data-i18n="reminderDate">Tarikh</div>
+            <input type="date" id="noteDate">
+          </div>
+          <div>
+            <div class="lbl" data-i18n="reminderTime">Somoy</div>
+            <input type="time" id="noteTime">
+          </div>
+        </div>
+        <div>
+          <div class="lbl" data-i18n="repeatLbl">Repeat</div>
+          <select id="noteRepeat">
+            <option value="none" data-i18n="rep_none">Ekbar</option>
+            <option value="daily" data-i18n="rep_daily">Protidin</option>
+            <option value="weekly" data-i18n="rep_weekly">Protisapta</option>
+            <option value="monthly" data-i18n="rep_monthly">Protimash</option>
+          </select>
+        </div>
+        <button type="submit" data-i18n="addNote">Reminder jog korun</button>
+      </form>
+      <button class="ghost sm" id="notifBtn" style="margin-top:10px;" data-i18n="notifBtn">Notification chalu korun</button>
+    </div>
+    <div id="noteList"></div>
+  </div>
+
+  <!-- REPORT -->
+  <div id="viewReport" class="hidden">
+    <div id="reportBox"></div>
+  </div>
+
+  <!-- NOTEBOOK (📝) -->
+  <div id="viewNotes" class="hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h2 style="margin:0;" data-i18n="notesApp">Notes</h2>
+      <button class="sm" id="newNoteBtn" data-i18n="newNote">+ Notun note</button>
+    </div>
+    <div id="nbListWrap">
+      <input type="text" id="nbSearch" data-i18n-ph="searchPh" placeholder="Khunjun" style="margin-bottom:10px;">
+      <div id="nbTags" class="tagchips"></div>
+      <div id="nbList"></div>
+    </div>
+    <div id="nbEditor" class="card hidden">
+      <input type="text" id="nbTitle" data-i18n-ph="nbTitlePh" placeholder="Shironam" maxlength="100">
+      <input type="text" id="nbTag" data-i18n-ph="nbTagPh" placeholder="Folder / tag" maxlength="30" style="margin-top:8px;">
+      <textarea id="nbBody" rows="12" data-i18n-ph="nbBodyPh" placeholder="Ja khushi likhun..." style="margin-top:8px;"></textarea>
+      <div class="lbl" style="margin-top:8px;" data-i18n="nbPhotos">Chhobi</div>
+      <input type="file" id="nbFiles" accept="image/*" multiple>
+      <div id="nbThumbs" class="thumbs2" style="margin-top:8px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <button id="nbSave" data-i18n="save">Save</button>
+        <button class="ghost" id="nbBack" data-i18n="back">Back</button>
+      </div>
+      <button class="danger" id="nbDelete" style="margin-top:8px;width:100%;" data-i18n="deleteLbl">Muchun</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settingsView" class="lb hidden" style="align-items:flex-end;background:rgba(0,0,0,.45);">
+  <div class="card" style="width:100%;max-width:520px;margin:0 auto;max-height:90vh;overflow:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;" data-i18n="settings">Settings</h2>
+      <button class="ghost" id="closeSettings" data-i18n="close">Bondho</button>
+    </div>
+    <div class="setbox">
+      <div>
+        <div class="lbl" data-i18n="language">Bhasha</div>
+        <div class="seg">
+          <button id="langBn" data-lang="bn">বাংলা</button>
+          <button id="langEn" data-lang="en">English</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl" data-i18n="colour">Rong</div>
+        <div class="wheelwrap">
+          <canvas id="wheel" width="240" height="240"></canvas>
+          <div class="previewrow">
+            <div class="swatch" id="swatch"></div>
+            <span id="hexTxt"></span>
+            <button class="ghost sm" id="resetColor" data-i18n="reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <button class="sm ghost" id="darkBtn" style="width:100%;margin-bottom:12px;">Dark mode</button>
+      </div>
+      <div>
+        <div class="lbl" data-i18n="backupTitle">Backup</div>
+        <div class="row">
+          <button class="sm" id="exportBtn" data-i18n="exportBtn">Download</button>
+          <label style="display:flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:10px;padding:9px 10px;font-size:13px;cursor:pointer;">
+            <span data-i18n="importBtn">Restore</span>
+            <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+          </label>
+        </div>
+        <div class="sub" data-i18n="backupHint" style="margin-top:6px;">Backup file save kore rakhun.</div>
+        <div class="row" style="margin-top:8px;">
+          <button class="sm ghost" id="csvKharch" data-i18n="csvKharch">Income/Expense CSV</button>
+          <button class="sm ghost" id="csvLoan" data-i18n="csvLoan">Loans CSV</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl" data-i18n="pinTitle">PIN lock</div>
+        <div id="pinHint" class="sub" style="margin-bottom:6px;"></div>
+        <div class="row">
+          <input type="password" id="pinCur" inputmode="numeric" maxlength="4" data-i18n-ph="pinCur" placeholder="Purono PIN">
+          <input type="password" id="pinNew" inputmode="numeric" maxlength="4" data-i18n-ph="pinNew" placeholder="Notun PIN (4 digit)">
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="sm" id="pinSaveBtn" data-i18n="pinSave">PIN save</button>
+          <button class="danger" id="pinRemoveBtn" data-i18n="pinRemove">PIN muchun</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="lb" class="lb hidden"><img id="lbImg" alt="doc"></div>
+
+<script>
+/* ================= LANGUAGE ================= */
+const T = {
+  bn: {
+    appTitle: "নিজের হিসাব", tabKhoroch: "খরচ", tabLoan: "ধার-দেনা", tabNote: "রিমাইন্ডার", tabReport: "রিপোর্ট",
+    subAay: "আয়", subKharch: "খরচ", subNew: "নতুন", subHisab: "হিসাব",
+    aay: "আয়", kharch: "খরচ", total: "মোট", amountPh: "পরিমাণ (টাকা)", pickCat: "ক্যাটাগরি বাছুন",
+    catPh: "ক্যাটাগরি (নিজে লিখুন)", notePh: "বিবরণ (ঐচ্ছিক)", submit: "যোগ করুন",
+    showMore: "আরও দেখুন", showLess: "কম দেখুন", arrange: "সাজান", arrangeDone: "সম্পন্ন",
+    rangeOn: "তারিখ অনুযায়ী দেখুন", rangeFrom: "থেকে", rangeTo: "পর্যন্ত",
+    aayBreak: "আয় অনুযায়ী", kharchBreak: "খরচ অনুযায়ী", searchPh: "খুঁজুন",
+    noEntryPeriod: "এই সময়ে কোনো এন্ট্রি নেই", noEntry: "কোনো এন্ট্রি নেই",
+    deleteLbl: "মুছুন", confirmAgain: "নিশ্চিত? আবার চাপুন", deleted: "মুছে ফেলা হয়েছে", savedMsg: "যোগ হয়েছে",
+    needAmtCat: "পরিমাণ ও ক্যাটাগরি দিন", storageErr: "সংরক্ষণ হয়নি (জায়গা ভরা)। কিছু ছবি বা পুরনো এন্ট্রি মুছুন।",
+    picErr: "ছবি পড়া যায়নি", saving: "সংরক্ষণ হচ্ছে...", mot: "মোট",
+    newLoan: "নতুন ধার / ঋণ", dilam: "ধার দিলাম", nilam: "ধার নিলাম", namePh: "নাম",
+    phonePh: "ফোন নম্বর (ঐচ্ছিক)", dueDate: "ফেরত দেওয়ার তারিখ (ঐচ্ছিক)", lnotePh: "বিবরণ (যেমন: বাজার, জমি)",
+    docs: "ছবি / কাগজ (ঐচ্ছিক)", paona: "পাওনা", dena: "দেনা", netBaki: "মোট বাকি (পাওনা - দেনা)",
+    fAll: "সব", fOwed: "পাওনা", fOwe: "দেনা", payment: "পেমেন্ট", details: "বিস্তারিত",
+    ferotPeyechi: "ফেরত পেয়েছি", ferotDiyechi: "ফেরত দিয়েছি", deleteAll: "এই মানুষের সব হিসাব মুছুন",
+    paben: "পাবো", debo: "দেবো", porisod: "শোধ হয়েছে", tiEntry: "টি এন্ট্রি", jon: "জন",
+    dilamLbl: "ধার দিলাম", nilamLbl: "ধার নিলাম", ferot: "ফেরত", peroyechePlain: "সময় পেরিয়েছে",
+    peroyeche: "সময় পেরিয়েছে", aaj: "আজ",
+    needNamAmt: "নাম ও পরিমাণ দিন", needAmt: "পরিমাণ লিখুন", paymentMsg: "পেমেন্ট যোগ হয়েছে",
+    settings: "সেটিংস", close: "বন্ধ", language: "ভাষা / Language", colour: "রং", reset: "রিসেট",
+    pinTitle: "PIN লক", pinCur: "পুরনো PIN", pinNew: "নতুন PIN (৪ সংখ্যা)", pinSave: "PIN সেভ",
+    pinRemove: "PIN মুছুন", pinWrong: "PIN মিলেনি", pinNeed4: "৪ সংখ্যার PIN দিন", pinSaved: "PIN সেভ হয়েছে",
+    pinRemoved: "PIN মুছে ফেলা হয়েছে", pinOn: "PIN চালু আছে", pinOff: "PIN নেই",
+    lockTitle: "PIN দিন", unlock: "খুলুন",
+    reportTitle: "মাসিক রিপোর্ট", monthAay: "আয়", monthKharch: "খরচ", monthNet: "নেট",
+    last12: "গত ১২ মাসের আয় ও খরচ", topKharch: "এই মাসের খরচ অনুযায়ী", noData: "কোনো তথ্য নেই",
+    backupTitle: "ব্যাকআপ", exportBtn: "ডাউনলোড", importBtn: "ফিরিয়ে আনুন",
+    backupHint: "ব্যাকআপ ফাইল সেভ করে রাখুন। ফোন বদলালে বা ডাটা মুছে গেলে এই ফাইল দিয়ে ফিরিয়ে আনতে পারবেন।",
+    backupDone: "ব্যাকআপ ডাউনলোড শুরু হয়েছে", backupBad: "ফাইলটি ঠিক নয়", restoreDone: "ডাটা ফিরিয়ে আনা হয়েছে",
+    newReminder: "নতুন রিমাইন্ডার", reminderPh: "কী মনে রাখবেন (যেমন: বিদ্যুৎ বিল)", reminderDate: "তারিখ",
+    reminderTime: "সময়", repeatLbl: "কতবার", rep_none: "একবার", rep_daily: "প্রতিদিন", rep_weekly: "প্রতি সপ্তাহে",
+    rep_monthly: "প্রতি মাসে", addNote: "রিমাইন্ডার যোগ করুন", notifBtn: "নোটিফিকেশন চালু করুন",
+    notifOn: "নোটিফিকেশন চালু হয়েছে", notifOff: "নোটিফিকেশন অনুমতি দেওয়া হয়নি", notifNA: "এই ব্রাউজারে নোটিফিকেশন নেই",
+    dueNow: "আজ / সময় পেরিয়েছে", upcoming: "আসন্ন", noDate: "তারিখ ছাড়া", doneList: "সম্পন্ন হয়েছে",
+    markDone: "হয়ে গেছে", bannerTitle: "আজকের রিমাইন্ডার", noNote: "কোনো রিমাইন্ডার নেই",
+    reminderSaved: "রিমাইন্ডার যোগ হয়েছে", reminderNeed: "রিমাইন্ডার লিখুন", doneMsg: "সম্পন্ন হয়েছে",
+    notesApp: "নোট", newNote: "+ নতুন নোট", nbTitlePh: "শিরোনাম", nbBodyPh: "যা খুশি লিখুন...",
+    save: "সেভ", back: "ফিরে যান", nbSaved: "নোট সেভ হয়েছে", nbEmpty: "কোনো নোট নেই", nbNeed: "শিরোনাম বা লেখা দিন",
+    repeatMonthly: "প্রতি মাসে এভাবে repeat", repeatTitle: "মাসিক repeat", tplDel: "বন্ধ করুন", editLbl: "ঠিক করুন",
+    csvKharch: "আয়-খরচ CSV", csvLoan: "ধার-দেনা CSV", csvDone: "CSV ডাউনলোড শুরু হয়েছে", darkBtn: "ডার্ক মোড",
+    nbTagPh: "ফোল্ডার / ট্যাগ (যেমন: কাজ, বাড়ি)", nbPhotos: "ছবি", nbAll: "সব", tplAdded: "মাসিক repeat চালু হয়েছে", tplRemoved: "repeat বন্ধ হয়েছে"
+  },
+  en: {
+    appTitle: "My Ledger", tabKhoroch: "Spending", tabLoan: "Loans", tabNote: "Reminders", tabReport: "Report",
+    subAay: "Income", subKharch: "Expense", subNew: "New", subHisab: "Summary",
+    aay: "Income", kharch: "Expense", total: "Total", amountPh: "Amount (Tk)", pickCat: "Pick a category",
+    catPh: "Category (type your own)", notePh: "Note (optional)", submit: "Save",
+    showMore: "Show more", showLess: "Show less", arrange: "Arrange", arrangeDone: "Done",
+    rangeOn: "Filter by date range", rangeFrom: "From", rangeTo: "To",
+    aayBreak: "Income by category", kharchBreak: "Expense by category", searchPh: "Search",
+    noEntryPeriod: "No entries in this period", noEntry: "No entries",
+    deleteLbl: "Delete", confirmAgain: "Sure? Tap again", deleted: "Deleted", savedMsg: "Saved",
+    needAmtCat: "Enter amount and category", storageErr: "Could not save (storage full). Remove some photos or old entries.",
+    picErr: "Could not read a photo", saving: "Saving...", mot: "Total",
+    newLoan: "New loan / borrow", dilam: "Lent (dar)", nilam: "Borrowed (nil)", namePh: "Name",
+    phonePh: "Phone number (optional)", dueDate: "Due date (optional)", lnotePh: "Note (e.g. bazar, land)",
+    docs: "Photo / document (optional)", paona: "To receive", dena: "To pay", netBaki: "Net (receive - pay)",
+    fAll: "All", fOwed: "To receive", fOwe: "To pay", payment: "Payment", details: "Details",
+    ferotPeyechi: "Received back", ferotDiyechi: "Paid back", deleteAll: "Delete all records for this person",
+    paben: "To receive", debo: "To pay", porisod: "Settled", tiEntry: "entries", jon: "people",
+    dilamLbl: "Lent", nilamLbl: "Borrowed", ferot: "due", peroyechePlain: "overdue",
+    peroyeche: "Overdue", aaj: "Today",
+    needNamAmt: "Enter name and amount", needAmt: "Enter an amount", paymentMsg: "Payment saved",
+    settings: "Settings", close: "Close", language: "Language", colour: "Colour", reset: "Reset",
+    pinTitle: "PIN lock", pinCur: "Current PIN", pinNew: "New PIN (4 digits)", pinSave: "Save PIN",
+    pinRemove: "Remove PIN", pinWrong: "PIN does not match", pinNeed4: "Enter a 4-digit PIN", pinSaved: "PIN saved",
+    pinRemoved: "PIN removed", pinOn: "PIN is on", pinOff: "No PIN set",
+    lockTitle: "Enter PIN", unlock: "Unlock",
+    reportTitle: "Monthly report", monthAay: "Income", monthKharch: "Expense", monthNet: "Net",
+    last12: "Income and expense, last 12 months", topKharch: "Expense by category this month", noData: "No data",
+    backupTitle: "Backup", exportBtn: "Download", importBtn: "Restore",
+    backupHint: "Save the backup file. If you change phone or lose data, restore from this file.",
+    backupDone: "Backup download started", backupBad: "Invalid backup file", restoreDone: "Data restored",
+    newReminder: "New reminder", reminderPh: "What to remember (e.g. electricity bill)", reminderDate: "Date",
+    reminderTime: "Time", repeatLbl: "Repeat", rep_none: "Once", rep_daily: "Daily", rep_weekly: "Weekly",
+    rep_monthly: "Monthly", addNote: "Add reminder", notifBtn: "Turn on notifications",
+    notifOn: "Notifications on", notifOff: "Notification permission not given", notifNA: "Notifications not supported here",
+    dueNow: "Today / overdue", upcoming: "Upcoming", noDate: "No date", doneList: "Completed",
+    markDone: "Done", bannerTitle: "Today's reminders", noNote: "No reminders",
+    reminderSaved: "Reminder added", reminderNeed: "Write a reminder", doneMsg: "Marked done",
+    notesApp: "Notes", newNote: "+ New note", nbTitlePh: "Title", nbBodyPh: "Write anything...",
+    save: "Save", back: "Back", nbSaved: "Note saved", nbEmpty: "No notes yet", nbNeed: "Add a title or text",
+    repeatMonthly: "Repeat every month", repeatTitle: "Monthly repeats", tplDel: "Stop", editLbl: "Edit",
+    csvKharch: "Income/Expense CSV", csvLoan: "Loans CSV", csvDone: "CSV download started", darkBtn: "Dark mode",
+    nbTagPh: "Folder / tag (e.g. work, home)", nbPhotos: "Photos", nbAll: "All", tplAdded: "Monthly repeat added", tplRemoved: "Repeat stopped"
+  }
+};
+let lang = "bn";
+function t(k) { return (T[lang] && T[lang][k]) || T.bn[k] || k; }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll("option[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.getElementById("langBn").classList.toggle("on", lang === "bn");
+  document.getElementById("langEn").classList.toggle("on", lang === "en");
+  renderPinHint();
+  renderAll();
+}
+
+/* ================= STATE ================= */
+const KEY = "nijer-hisab-v1";
+const CAT_KEY = "nijer-hisab-cats-v1";
+const CATTYPE_KEY = "nijer-hisab-cattypes-v1";
+const CATORDER_KEY = "nijer-hisab-catorder-v1";
+const LOAN_KEY = "nijer-hisab-loans-v1";
+const NOTE_KEY = "nijer-hisab-notes-v1";
+const NB_KEY = "nijer-hisab-notebook-v1";
+const SET_KEY = "nijer-hisab-settings-v1";
+const NOTIFY_KEY = "nijer-hisab-notified-v1";
+const REC_KEY = "nijer-hisab-recur-v1";
+
+const CATS = [
+  { n: "Khabar", i: "🍽️" }, { n: "Bazar", i: "🥕" }, { n: "Bari bhara", i: "🏠" },
+  { n: "Bidyut/Gas/Pani", i: "💡" }, { n: "Mobile/Net", i: "📱" }, { n: "Jatayat", i: "🚌" },
+  { n: "Shastho", i: "💊" }, { n: "Shikkha", i: "📚" }, { n: "Poshak", i: "👕" },
+  { n: "Upohar", i: "🎁" }, { n: "Binodon", i: "🎤" }, { n: "Shopping", i: "🛍️" },
+  { n: "Travel", i: "✈️" }, { n: "Gari", i: "🚗" }, { n: "Pet", i: "🐶" },
+  { n: "Snacks", i: "🍿" }, { n: "Beauty", i: "💄" }, { n: "Sport", i: "⚽" },
+  { n: "Donate", i: "🤲" }, { n: "Baby", i: "👶" }, { n: "Fruit", i: "🍇" },
+  { n: "Job", i: "💼" }, { n: "Business", i: "🏪" }, { n: "Gift", i: "💝" },
+  { n: "Onnano", i: "📦" }
+];
+const INC_ONLY = ["Job", "Business", "Gift"];
+const INC_POOL = ["Job", "Business", "Gift", "Onnano"];
+
+let items = [], loans = [], notes = [], nb = [], customCats = [], catTypes = {}, catOrder = [];
+let settings = { lang: "bn", hsv: null, pin: "" };
+let view = new Date(); view.setDate(1);
+let range = { on: false, from: "", to: "" };
+let sub = "income";
+let loanOwnedFilter = "all";
+let loanSub = 1;
+let arrange = { income: false, expense: false };
+let expanded = { income: false, expense: false };
+let searchQ = { income: "", expense: "" };
+let drafts = {
+  income: { amount: "", date: todayStr(), category: "", note: "" },
+  expense: { amount: "", date: todayStr(), category: "", note: "" }
+};
+let dragName = null;
+let pinUnlocked = false;
+let hsv = { h: 225, s: 0.7, v: 0.9 };
+let nbEditId = null;
+let nbQ = "";
+let editId = null;
+let recurring = [];
+let nbTagF = "";
+let nbFiles = [];
+let genSeq = 0;
+
+/* ================= HELPERS ================= */
+function persist(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); return true; }
+  catch (e) { showMsg(t("storageErr"), true); return false; }
+}
+function loadAll() {
+  try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { items = []; }
+  try { loans = JSON.parse(localStorage.getItem(LOAN_KEY) || "[]"); } catch (e) { loans = []; }
+  try { notes = JSON.parse(localStorage.getItem(NOTE_KEY) || "[]"); } catch (e) { notes = []; }
+  try { nb = JSON.parse(localStorage.getItem(NB_KEY) || "[]"); } catch (e) { nb = []; }
+  try { recurring = JSON.parse(localStorage.getItem(REC_KEY) || "[]"); } catch (e) { recurring = []; }
+  try { customCats = JSON.parse(localStorage.getItem(CAT_KEY) || "[]"); } catch (e) { customCats = []; }
+  try { catOrder = JSON.parse(localStorage.getItem(CATORDER_KEY) || "[]"); } catch (e) { catOrder = []; }
+  try { catTypes = JSON.parse(localStorage.getItem(CATTYPE_KEY) || "{}"); } catch (e) { catTypes = {}; }
+  try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SET_KEY) || "{}")); } catch (e) {}
+  customCats.forEach(c => { if (!Object.keys(catTypes).some(k => k.endsWith("|" + c))) catTypes["expense|" + c] = true; });
+  const mirrored = loans.filter(l => l.dailyId).map(l => l.dailyId);
+  if (mirrored.length) {
+    items = items.filter(i => !mirrored.includes(i.id));
+    loans = loans.map(l => { const c = Object.assign({}, l); delete c.dailyId; return c; });
+    persist(KEY, items); persist(LOAN_KEY, loans);
+  }
+  loans = loans.map(l => Object.assign({ phone: "", ddate: "", files: [] }, l));
+  notes = notes.map(n => Object.assign({ time: "", repeat: "none", done: false, date: "" }, n));
+  lang = settings.lang || "bn";
+  if (settings.hsv) { hsv = settings.hsv; applyColor(hsv, false); }
+  pinUnlocked = !settings.pin;
+}
+let msgTimer = null;
+function showMsg(text, isErr) {
+  const el = document.getElementById("msg");
+  el.textContent = text;
+  el.className = "msg" + (isErr ? " err" : "");
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+  el.classList.remove("hidden");
+}
+function twoStep(btn, fn) {
+  if (btn.dataset.armed) {
+    clearTimeout(btn._t);
+    delete btn.dataset.armed;
+    fn();
+  } else {
+    btn.dataset.armed = "1";
+    const old = btn.textContent;
+    btn.textContent = t("confirmAgain");
+    btn._t = setTimeout(() => { delete btn.dataset.armed; btn.textContent = old; }, 3000);
+  }
+}
+function fmt(n) {
+  return (lang === "bn" ? "৳ " : "Tk ") + Number(n).toLocaleString(lang === "bn" ? "bn-BD" : "en-IN", { maximumFractionDigits: 2 });
+}
+function ymKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function iconFor(name) { const f = CATS.find(c => c.n === name); return f ? f.i : "🏷️"; }
+function monthLabel() {
+  return view.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", { year: "numeric", month: "long" });
+}
+function inPeriod(dateStr) {
+  if (range.on) {
+    if (range.from && dateStr < range.from) return false;
+    if (range.to && dateStr > range.to) return false;
+    return true;
+  }
+  return dateStr.slice(0, 7) === ymKey(view);
+}
+function orderIdx(n) { const i = catOrder.indexOf(n); return i < 0 ? 1e6 : i; }
+function catsFor(type) {
+  return type === "income"
+    ? CATS.filter(c => INC_POOL.includes(c.n))
+    : CATS.filter(c => !INC_ONLY.includes(c.n));
+}
+function tilesFor(type) {
+  const base = catsFor(type).map(c => ({ n: c.n, i: c.i }));
+  const custom = customCats.filter(n => catTypes[type + "|" + n]).map(n => ({ n, i: "🏷️", custom: true }));
+  return base.concat(custom).sort((a, b) => orderIdx(a.n) - orderIdx(b.n));
+}
+function rememberCategory(name, type) {
+  name = name.trim();
+  if (!name || CATS.some(c => c.n.toLowerCase() === name.toLowerCase())) return;
+  if (!customCats.includes(name)) customCats.push(name);
+  catTypes[type + "|" + name] = true;
+  persist(CAT_KEY, customCats);
+  persist(CATTYPE_KEY, catTypes);
+}
+
+/* ================= KHOROCH ================= */
+function tileHtml(c, selected) {
+  return '<button type="button" class="tile' + (selected === c.n ? " sel" : "") + '" data-cat="' + escapeHtml(c.n) + '">' +
+    '<span class="ic">' + c.i + '</span>' + escapeHtml(c.n) +
+    (c.custom ? ' <span class="tdel" data-delcat="' + escapeHtml(c.n) + '">&times;</span>' : '') + '</button>';
+}
+function periodItems(type) { return items.filter(i => i.type === type && inPeriod(i.date)); }
+function listFiltered(type) {
+  const q = searchQ[type].trim().toLowerCase();
+  let list = periodItems(type).slice().sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  if (q) list = list.filter(i => (i.note || "").toLowerCase().includes(q) || i.category.toLowerCase().includes(q));
+  return list;
+}
+function listHtml(type) {
+  const list = listFiltered(type);
+  if (!list.length) return '<li class="empty">' + t("noEntryPeriod") + '</li>';
+  return list.map(i => {
+    if (editId === i.id) return '<li class="item" style="display:block;">' + editFormHtml(i) + '</li>';
+    const sign = i.type === "income" ? "+" : "-";
+    const cls = i.type === "income" ? "inc" : "exp";
+    return '<li class="item"><div><div>' + iconFor(i.category) + ' ' + escapeHtml(i.note || i.category) + '</div>' +
+      '<div class="meta">' + escapeHtml(i.category) + ' &middot; ' + i.date + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+        '<span class="amt ' + cls + '">' + sign + fmt(i.amount) + '</span>' +
+        '<button class="del" data-edit="' + i.id + '" aria-label="' + t("editLbl") + '">&#9998;</button>' +
+        '<button class="del" data-del="' + i.id + '" aria-label="' + t("deleteLbl") + '">&times;</button>' +
+      '</div></li>';
+  }).join("");
+}
+function donutCard(type, entries, total) {
+  const isInc = type === "income";
+  const palette = isInc
+    ? ["#1f9d55", "#3fbf74", "#7fd9a3", "#a7e7c2", "#0f6b3a", "#5fb88a"]
+    : ["#d64545", "#e8736b", "#f09c94", "#b93232", "#f4b9b3", "#8f2222"];
+  const R = 45, CIRC = 2 * Math.PI * R;
+  let acc = 0, segs = "";
+  entries.forEach(([c, v], idx) => {
+    const len = total ? (v / total) * CIRC : 0;
+    segs += '<circle r="' + R + '" cx="60" cy="60" fill="none" stroke="' + palette[idx % palette.length] + '" stroke-width="22" ' +
+      'stroke-dasharray="' + len.toFixed(2) + ' ' + CIRC.toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '" transform="rotate(-90 60 60)"/>';
+    acc += len;
+  });
+  const legend = entries.map(([c, v], idx) => {
+    const p = total ? (v / total) * 100 : 0;
+    return '<div class="lrow"><span><span class="lsw" style="background:' + palette[idx % palette.length] + '"></span>' +
+      iconFor(c) + ' ' + escapeHtml(c) + '</span><span>' + fmt(v) + ' (' + p.toFixed(1) + '%)</span></div>';
+  }).join("");
+  const title = isInc ? t("aayBreak") : t("kharchBreak");
+  const periodTxt = range.on ? (range.from || "...") + " - " + (range.to || "...") : monthLabel();
+  const body = entries.length
+    ? '<div class="donutwrap"><div class="donut"><svg viewBox="0 0 120 120" width="130" height="130">' +
+        '<circle r="' + R + '" cx="60" cy="60" fill="none" stroke="var(--border)" stroke-width="22"/>' + segs +
+        '<text x="60" y="54" text-anchor="middle" font-size="8" fill="var(--muted)">' + t("total") + '</text>' +
+        '<text x="60" y="70" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text)">' + fmt(total) + '</text>' +
+      '</svg></div><div class="legend2">' + legend + '</div></div>'
+    : '<div class="empty">' + t("noEntryPeriod") + '</div>';
+  return '<div class="card">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+      '<h2 style="margin:0;">' + title + '</h2><span class="sub">' + periodTxt + '</span>' +
+    '</div>' + body + '</div>';
+}
+function pageHtml(type) {
+  const d = drafts[type];
+  const isInc = type === "income";
+  const cur = periodItems(type);
+  const total = cur.reduce((s, i) => s + i.amount, 0);
+  const tiles = tilesFor(type);
+  const collapsed = !expanded[type] && !arrange[type];
+  const showMore = !arrange[type] && tiles.length > 4;
+  const byCat = {};
+  cur.forEach(i => { byCat[i.category] = (byCat[i.category] || 0) + i.amount; });
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+  const periodBar = range.on
+    ? '<div class="row"><input type="date" data-act="from" value="' + range.from + '" aria-label="' + t("rangeFrom") + '">' +
+      '<input type="date" data-act="to" value="' + range.to + '" aria-label="' + t("rangeTo") + '"></div>'
+    : '<div class="monthnav"><button class="ghost" data-act="prev">&larr;</button><strong>' + monthLabel() + '</strong><button class="ghost" data-act="next">&rarr;</button></div>';
+
+  return '' +
+    '<div class="card">' +
+      '<label class="check" style="margin-bottom:10px;"><input type="checkbox" data-act="rangeToggle"' + (range.on ? " checked" : "") + '> ' + t("rangeOn") + '</label>' +
+      periodBar +
+      '<div style="text-align:center;"><div style="font-size:12px;color:var(--muted);">' + (isInc ? t("aay") : t("kharch")) + '</div>' +
+      '<div class="' + (isInc ? "inc" : "exp") + '" style="font-size:20px;font-weight:700;">' + fmt(total) + '</div></div>' +
+    '</div>' +
+    '<div class="card">' +
+      '<form data-form="' + type + '">' +
+        '<div class="row">' +
+          '<input type="number" name="amount" value="' + escapeHtml(d.amount) + '" placeholder="' + t("amountPh") + '" min="0" step="0.01" required>' +
+          '<input type="date" name="date" value="' + d.date + '" required>' +
+        '</div>' +
+        '<div>' +
+          '<div class="lbl">' + t("pickCat") + '</div>' +
+          '<div class="catgrid' + (collapsed ? " collapsed" : "") + (arrange[type] ? " arranging" : "") + '" data-grid="' + type + '">' +
+            tiles.map(c => tileHtml(c, d.category)).join("") +
+          '</div>' +
+          '<div style="display:flex;gap:6px;margin-top:8px;">' +
+            (showMore ? '<button type="button" class="ghost sm" data-act="more">' + (expanded[type] ? t("showLess") : t("showMore")) + '</button>' : '') +
+            '<button type="button" class="ghost sm" data-act="arrange">' + (arrange[type] ? t("arrangeDone") : t("arrange")) + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<input type="text" name="category" value="' + escapeHtml(d.category) + '" placeholder="' + t("catPh") + '" maxlength="40" required>' +
+        '<input type="text" name="note" value="' + escapeHtml(d.note) + '" placeholder="' + t("notePh") + '" maxlength="120">' +
+        '<label class="check"><input type="checkbox" name="repeat"> ' + t("repeatMonthly") + '</label>' +
+        '<button type="submit">' + t("submit") + '</button>' +
+      '</form>' +
+    '</div>' +
+    donutCard(type, entries, total) +
+    '<div class="card">' +
+      repeatBlock(type) +
+      '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
+        '<input type="text" data-act="search" value="' + escapeHtml(searchQ[type]) + '" placeholder="' + t("searchPh") + '" style="margin:0;">' +
+        '<button type="button" class="ghost sm" data-act="csv">CSV</button>' +
+      '</div>' +
+      '<ul class="list" id="kList">' + listHtml(type) + '</ul>' +
+    '</div>';
+}
+function renderKhoroch() {
+  document.getElementById("khorochBox").innerHTML = pageHtml(sub);
+  document.getElementById("subIncome").classList.toggle("on", sub === "income");
+  document.getElementById("subExpense").classList.toggle("on", sub === "expense");
+}
+function renderKList() {
+  const ul = document.getElementById("kList");
+  if (ul) ul.innerHTML = listHtml(sub);
+}
+
+const KB = document.getElementById("khorochBox");
+KB.addEventListener("click", e => {
+  const ed = e.target.closest("[data-edit]");
+  if (ed) { editId = Number(ed.dataset.edit); renderKhoroch(); return; }
+  if (e.target.closest("[data-editcancel]")) { editId = null; renderKhoroch(); return; }
+  if (e.target.closest('[data-act="csv"]')) { exportKhorochCsv(sub); return; }
+  const rdt = e.target.closest("[data-rdelt]");
+  if (rdt) {
+    twoStep(rdt, () => {
+      recurring = recurring.filter(r => String(r.id) !== rdt.dataset.rdelt);
+      persist(REC_KEY, recurring);
+      renderKhoroch();
+      showMsg(t("tplRemoved"));
+    });
+    return;
+  }
+  const dc = e.target.closest("[data-delcat]");
+  if (dc) {
+    const name = dc.dataset.delcat;
+    twoStep(dc, () => {
+      customCats = customCats.filter(c => c !== name);
+      Object.keys(catTypes).forEach(k => { if (k.endsWith("|" + name)) delete catTypes[k]; });
+      persist(CAT_KEY, customCats);
+      persist(CATTYPE_KEY, catTypes);
+      renderKhoroch();
+      showMsg("'" + name + "' " + t("deleted"));
+    });
+    return;
+  }
+  const cat = e.target.closest("[data-cat]");
+  if (cat) {
+    drafts[sub].category = cat.dataset.cat;
+    renderKhoroch();
+    return;
+  }
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    twoStep(del, () => {
+      const id = Number(del.dataset.del);
+      items = items.filter(i => i.id !== id);
+      persist(KEY, items);
+      renderAll();
+    });
+    return;
+  }
+  const act = e.target.closest("[data-act]");
+  if (!act) return;
+  const a = act.dataset.act;
+  if (a === "more") expanded[sub] = !expanded[sub];
+  else if (a === "arrange") arrange[sub] = !arrange[sub];
+  else if (a === "prev") view = new Date(view.getFullYear(), view.getMonth() - 1, 1);
+  else if (a === "next") view = new Date(view.getFullYear(), view.getMonth() + 1, 1);
+  else return;
+  renderAll();
+});
+KB.addEventListener("input", e => {
+  const el = e.target;
+  if (el.form && el.form.dataset.form && el.name) { drafts[sub][el.name] = el.value; return; }
+  if (el.dataset.act === "search") { searchQ[sub] = el.value; renderKList(); }
+});
+KB.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.act === "rangeToggle") { range.on = el.checked; renderAll(); }
+  else if (el.dataset.act === "from") { range.from = el.value; renderAll(); }
+  else if (el.dataset.act === "to") { range.to = el.value; renderAll(); }
+  else if (el.form && el.form.dataset.form && el.name === "date") drafts[sub].date = el.value;
+});
+KB.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.dataset.editform) {
+    const it = items.find(x => String(x.id) === f.dataset.editform);
+    if (it) {
+      it.amount = parseFloat(f.elements.amount.value) || it.amount;
+      it.date = f.elements.date.value || it.date;
+      it.category = f.elements.category.value.trim() || it.category;
+      it.note = f.elements.note.value.trim();
+      rememberCategory(it.category, it.type);
+      persist(KEY, items);
+    }
+    editId = null;
+    showMsg(t("savedMsg"));
+    renderAll();
+    return;
+  }
+  const type = f.dataset.form;
+  const amount = parseFloat(f.elements.amount.value);
+  const category = f.elements.category.value.trim();
+  const date = f.elements.date.value || todayStr();
+  const note = f.elements.note.value.trim();
+  if (!(amount > 0) || !category) { showMsg(t("needAmtCat"), true); return; }
+  rememberCategory(category, type);
+  if (f.elements.repeat && f.elements.repeat.checked) {
+    recurring.push({ id: Date.now(), type, amount, category, note, day: parseInt(date.slice(8, 10), 10), from: date.slice(0, 7) });
+    persist(REC_KEY, recurring);
+    showMsg(t("tplAdded"));
+  }
+  items.push({ id: Date.now(), type, amount, date, category, note });
+  generateRecurring();
+  if (!persist(KEY, items)) return;
+  drafts[type] = { amount: "", date: todayStr(), category: "", note: "" };
+  showMsg(t("savedMsg"));
+  renderAll();
+});
+KB.addEventListener("pointerdown", e => {
+  const grid = e.target.closest("[data-grid]");
+  if (!grid || !arrange[grid.dataset.grid] || e.target.closest("[data-delcat]")) return;
+  const tile = e.target.closest("[data-cat]");
+  if (!tile) return;
+  catOrder = Array.from(grid.querySelectorAll("[data-cat]")).map(x => x.dataset.cat);
+  dragName = tile.dataset.cat;
+  KB.setPointerCapture(e.pointerId);
+});
+KB.addEventListener("pointermove", e => {
+  if (!dragName) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const over = el && el.closest("[data-cat]");
+  if (!over || over.dataset.cat === dragName) return;
+  const from = catOrder.indexOf(dragName), to = catOrder.indexOf(over.dataset.cat);
+  if (from < 0 || to < 0) return;
+  catOrder.splice(from, 1);
+  catOrder.splice(to, 0, dragName);
+  renderKhoroch();
+});
+KB.addEventListener("pointerup", () => { if (dragName) { dragName = null; persist(CATORDER_KEY, catOrder); } });
+KB.addEventListener("pointercancel", () => { dragName = null; });
+document.getElementById("subIncome").addEventListener("click", () => { sub = "income"; renderKhoroch(); });
+document.getElementById("subExpense").addEventListener("click", () => { sub = "expense"; renderKhoroch(); });
+
+/* ================= DAR / NIL ================= */
+function balanceOf(name) {
+  return loans.filter(l => l.person === name).reduce((s, l) =>
+    (l.kind === "dar" || l.kind === "diyechi") ? s + l.amount : s - l.amount, 0);
+}
+function personNames() { return [...new Set(loans.map(l => l.person))].sort((a, b) => a.localeCompare(b)); }
+function latestOf(name, field, kinds) {
+  const arr = loans.filter(l => l.person === name && l[field] && (!kinds || kinds.includes(l.kind)));
+  if (!arr.length) return "";
+  return arr.map(l => l[field]).sort().pop();
+}
+function kindLabel(k) {
+  return { dar: t("dilamLbl"), nil: t("nilamLbl"), peyechi: t("ferotPeyechi"), diyechi: t("ferotDiyechi") }[k];
+}
+function renderLoans() {
+  const names = personNames();
+  document.getElementById("personList").innerHTML = names.map(n => '<option value="' + escapeHtml(n) + '">').join("");
+  let owedToMe = 0, iOwe = 0, owedN = 0, oweN = 0;
+  names.forEach(n => {
+    const b = balanceOf(n);
+    if (b > 0) { owedToMe += b; owedN++; }
+    if (b < 0) { iOwe -= b; oweN++; }
+  });
+  document.getElementById("owedToMe").textContent = fmt(owedToMe);
+  document.getElementById("iOwe").textContent = fmt(iOwe);
+  document.getElementById("owedCount").textContent = owedN + " " + t("jon");
+  document.getElementById("oweCount").textContent = oweN + " " + t("jon");
+  const net = owedToMe - iOwe;
+  const netEl = document.getElementById("netLoan");
+  netEl.textContent = fmt(net);
+  netEl.className = net >= 0 ? "inc" : "exp";
+
+  const today = todayStr();
+  const shown = names.filter(n => {
+    const b = balanceOf(n);
+    if (loanOwnedFilter === "owed") return b > 0;
+    if (loanOwnedFilter === "owe") return b < 0;
+    return true;
+  });
+  const box = document.getElementById("personBox");
+  if (!shown.length) { box.innerHTML = '<div class="empty">' + t("noEntry") + '</div>'; return; }
+  box.innerHTML = shown.map(n => {
+    const b = balanceOf(n);
+    const phone = latestOf(n, "phone");
+    const due = latestOf(n, "ddate", ["dar", "nil"]);
+    const overdue = due && b !== 0 && due < today;
+    const pillCls = b > 0 ? "pill inc" : b < 0 ? "pill exp" : "pill";
+    const pillText = b > 0 ? t("paben") : b < 0 ? t("debo") : t("porisod");
+    const amtCls = b > 0 ? "inc" : b < 0 ? "exp" : "";
+    const subParts = [];
+    if (phone) subParts.push('<a href="tel:' + escapeHtml(phone) + '">' + escapeHtml(phone) + '</a>');
+    if (due && b !== 0) subParts.push('<span class="' + (overdue ? "overdue" : "") + '">' + t("ferot") + ' ' + due + (overdue ? " (" + t("peroyechePlain") + ")" : "") + '</span>');
+    const hist = loans.filter(l => l.person === n).sort((a, c) => c.date.localeCompare(a.date) || c.id - a.id);
+    if (!subParts.length) subParts.push(hist.length + " " + t("tiEntry"));
+    const histHtml = hist.map(l => {
+      const thumbs = l.files && l.files.length
+        ? '<div class="thumbs">' + l.files.map((f, idx) => '<img data-ref="' + f + '" data-view="' + l.id + ':' + idx + '" alt="doc">').join("") + '</div>'
+        : "";
+      return '<li class="item" style="display:block;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<div><div>' + kindLabel(l.kind) + (l.note ? ' &middot; ' + escapeHtml(l.note) : '') + '</div>' +
+          '<div class="meta">' + l.date + (l.ddate ? ' &middot; ' + t("ferot") + ': ' + l.ddate : '') + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:6px;"><span class="amt">' + fmt(l.amount) + '</span>' +
+          '<button class="del" data-lid="' + l.id + '" aria-label="' + t("deleteLbl") + '">&times;</button></div>' +
+        '</div>' + thumbs + '</li>';
+    }).join("");
+    const s = escapeHtml(n);
+    return '<div class="person">' +
+      '<div class="prow">' +
+        '<div class="av">' + escapeHtml(n.charAt(0).toUpperCase()) + '</div>' +
+        '<div class="pname"><b>' + s + '</b><span class="sub">' + subParts.join(" &middot; ") + '</span></div>' +
+        '<div class="pamt ' + amtCls + '">' + fmt(Math.abs(b)) + '<small><span class="' + pillCls + '">' + pillText + '</span></small></div>' +
+      '</div>' +
+      '<div class="pbtns">' +
+        '<button class="sm" data-toggle="pay">' + t("payment") + '</button>' +
+        '<button class="sm ghost" data-toggle="det">' + t("details") + '</button>' +
+      '</div>' +
+      '<div class="panel hidden" data-panel="pay"><div class="payrow">' +
+        '<input type="number" class="payamt" min="0" step="0.01" value="' + Math.abs(b) + '" placeholder="' + t("amountPh") + '">' +
+        '<div class="two">' +
+          '<button class="sm" data-pay="peyechi" data-p="' + s + '">' + t("ferotPeyechi") + '</button>' +
+          '<button class="sm ghost" data-pay="diyechi" data-p="' + s + '">' + t("ferotDiyechi") + '</button>' +
+        '</div>' +
+      '</div></div>' +
+      '<div class="panel hidden" data-panel="det">' +
+        '<ul class="list">' + histHtml + '</ul>' +
+        '<div style="margin-top:8px;text-align:right;"><button class="danger" data-delperson="' + s + '">' + t("deleteAll") + '</button></div>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+document.querySelectorAll(".filters [data-f]").forEach(btn => btn.addEventListener("click", () => {
+  loanOwnedFilter = btn.dataset.f;
+  document.querySelectorAll(".filters [data-f]").forEach(b => b.classList.toggle("on", b === btn));
+  renderLoans();
+}));
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("image"));
+      img.onload = () => {
+        const max = 1000;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.7));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+document.getElementById("loanForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = document.getElementById("loanSubmit");
+  const amount = parseFloat(document.getElementById("lamount").value);
+  const person = document.getElementById("person").value.trim();
+  if (!(amount > 0) || !person) { showMsg(t("needNamAmt"), true); return; }
+  btn.disabled = true;
+  const oldLbl = btn.textContent;
+  btn.textContent = t("saving");
+  let files = [];
+  try {
+    for (const f of Array.from(document.getElementById("files").files || [])) files.push(await savePhoto(await compressImage(f)));
+  } catch (err) {
+    showMsg(t("picErr"), true);
+    btn.disabled = false; btn.textContent = oldLbl;
+    return;
+  }
+  loans.push({
+    id: Date.now(),
+    person,
+    phone: document.getElementById("phone").value.trim(),
+    kind: document.querySelector('input[name="ltype"]:checked').value,
+    amount,
+    date: document.getElementById("ldate").value || todayStr(),
+    ddate: document.getElementById("ddate").value || "",
+    note: document.getElementById("lnote").value.trim(),
+    files
+  });
+  const ok = persist(LOAN_KEY, loans);
+  btn.disabled = false; btn.textContent = oldLbl;
+  if (!ok) return;
+  document.getElementById("lamount").value = "";
+  document.getElementById("lnote").value = "";
+  document.getElementById("ddate").value = "";
+  document.getElementById("files").value = "";
+  showMsg(t("savedMsg"));
+  renderLoans();
+});
+document.getElementById("personBox").addEventListener("click", e => {
+  const toggle = e.target.closest("[data-toggle]");
+  const pay = e.target.closest("[data-pay]");
+  const delL = e.target.closest("[data-lid]");
+  const delP = e.target.closest("[data-delperson]");
+  const viewImg = e.target.closest("[data-view]");
+  if (viewImg) {
+    const [lid, idx] = viewImg.dataset.view.split(":");
+    const loan = loans.find(l => String(l.id) === lid);
+    if (loan && loan.files[idx]) {
+      photoSrc(loan.files[idx]).then(s => { document.getElementById("lbImg").src = s; });
+      document.getElementById("lb").classList.remove("hidden");
+    }
+    return;
+  }
+  if (toggle) {
+    toggle.closest(".person").querySelector('[data-panel="' + toggle.dataset.toggle + '"]').classList.toggle("hidden");
+    return;
+  }
+  if (pay) {
+    const amount = parseFloat(pay.closest(".person").querySelector(".payamt").value);
+    if (!(amount > 0)) { showMsg(t("needAmt"), true); return; }
+    const name = pay.dataset.p;
+    loans.push({ id: Date.now(), person: name, phone: latestOf(name, "phone"), kind: pay.dataset.pay, amount, date: todayStr(), ddate: "", note: "", files: [] });
+    if (!persist(LOAN_KEY, loans)) return;
+    showMsg(t("paymentMsg"));
+    renderLoans();
+    return;
+  }
+  if (delL) {
+    twoStep(delL, () => {
+      const id = Number(delL.dataset.lid);
+      loans = loans.filter(l => l.id !== id);
+      persist(LOAN_KEY, loans);
+      renderLoans();
+    });
+    return;
+  }
+  if (delP) {
+    twoStep(delP, () => {
+      const name = delP.dataset.delperson;
+      loans = loans.filter(l => l.person !== name);
+      persist(LOAN_KEY, loans);
+      renderLoans();
+      showMsg(name + " " + t("deleted"));
+    });
+  }
+});
+function showLoanPage(p) {
+  loanSub = p;
+  document.getElementById("loanPage1").classList.toggle("hidden", p !== 1);
+  document.getElementById("loanPage2").classList.toggle("hidden", p !== 2);
+  document.getElementById("subNew").classList.toggle("on", p === 1);
+  document.getElementById("subHisab").classList.toggle("on", p === 2);
+  if (p === 2) renderLoans();
+}
+document.getElementById("subNew").addEventListener("click", () => showLoanPage(1));
+document.getElementById("subHisab").addEventListener("click", () => showLoanPage(2));
+
+/* ================= PHOTO STORAGE (IndexedDB, unlimited) ================= */
+let photoDb = null;
+function openPhotoDb() {
+  return new Promise((resolve, reject) => {
+    if (photoDb) return resolve(photoDb);
+    const req = indexedDB.open("nijer-hisab-photos", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("photos");
+    req.onsuccess = () => { photoDb = req.result; resolve(photoDb); };
+    req.onerror = () => reject(req.error);
+  });
+}
+async function savePhoto(dataUrl) {
+  if (!dataUrl || dataUrl.startsWith("idb:")) return dataUrl;
+  const db = await openPhotoDb();
+  const id = "idb:" + Date.now() + Math.random().toString(36).slice(2, 8);
+  await new Promise((res, rej) => {
+    const tx = db.transaction("photos", "readwrite");
+    tx.objectStore("photos").put(dataUrl, id);
+    tx.oncomplete = res;
+    tx.onerror = () => rej(tx.error);
+  });
+  return id;
+}
+async function photoSrc(ref) {
+  if (!ref) return "";
+  if (!ref.startsWith("idb:")) return ref;
+  const db = await openPhotoDb();
+  return new Promise(res => {
+    const rq = db.transaction("photos").objectStore("photos").get(ref);
+    rq.onsuccess = () => res(rq.result || "");
+    rq.onerror = () => res("");
+  });
+}
+function hydratePhotos(root) {
+  (root || document).querySelectorAll("img[data-ref]").forEach(async img => {
+    img.src = await photoSrc(img.dataset.ref);
+  });
+}
+new MutationObserver(muts => {
+  for (const m of muts) m.addedNodes.forEach(nd => { if (nd.nodeType === 1) hydratePhotos(nd); });
+}).observe(document.body, { childList: true, subtree: true });
+async function convertFiles(list) {
+  const out = [];
+  for (const x of list) {
+    const files = [];
+    for (const f of (x.files || [])) files.push(await savePhoto(f));
+    out.push(Object.assign({}, x, { files }));
+  }
+  return out;
+}
+async function resolveFiles(list) {
+  const out = [];
+  for (const x of list) {
+    const files = [];
+    for (const f of (x.files || [])) files.push(await photoSrc(f));
+    out.push(Object.assign({}, x, { files }));
+  }
+  return out;
+}
+async function migrateLegacy() {
+  loans = await convertFiles(loans);
+  nb = await convertFiles(nb);
+  persist(LOAN_KEY, loans);
+  persist(NB_KEY, nb);
+}
+
+/* ================= RECURRING (monthly) ================= */
+function lastDay(y, m) { return new Date(y, m, 0).getDate(); }
+function pad2(n) { return String(n).padStart(2, "0"); }
+function generateRecurring() {
+  const today = todayStr();
+  const ty = +today.slice(0, 4), tm = +today.slice(5, 7);
+  let changed = false;
+  recurring.forEach(r => {
+    let y = +r.from.slice(0, 4), m = +r.from.slice(5, 7);
+    m++; if (m > 12) { m = 1; y++; }
+    while (y < ty || (y === ty && m <= tm)) {
+      const ds = y + "-" + pad2(m) + "-" + pad2(Math.min(r.day, lastDay(y, m)));
+      if (ds <= today && !items.some(i => i.rid === r.id && i.date === ds)) {
+        genSeq++;
+        items.push({ id: Date.now() + genSeq, type: r.type, amount: r.amount, date: ds, category: r.category, note: r.note || "", rid: r.id });
+        changed = true;
+      }
+      m++; if (m > 12) { m = 1; y++; }
+    }
+  });
+  if (changed) persist(KEY, items);
+}
+function repeatBlock(type) {
+  const list = recurring.filter(r => r.type === type);
+  if (!list.length) return "";
+  return '<div style="border:1px dashed var(--border);border-radius:10px;padding:8px;margin-bottom:10px;">' +
+    '<div class="lbl">' + t("repeatTitle") + '</div>' +
+    list.map(r => '<div class="item"><span>' + iconFor(r.category) + ' ' + escapeHtml(r.category) + ' &middot; ' + fmt(r.amount) +
+      ' &middot; ' + pad2(r.day) + '</span><button class="sm ghost" data-rdelt="' + r.id + '">' + t("tplDel") + '</button></div>').join("") +
+    '</div>';
+}
+function editFormHtml(i) {
+  return '<form data-editform="' + i.id + '" style="display:grid;gap:6px;width:100%;">' +
+    '<div class="editrow"><input type="number" name="amount" value="' + i.amount + '" min="0" step="0.01" required>' +
+    '<input type="date" name="date" value="' + i.date + '" required></div>' +
+    '<input type="text" name="category" value="' + escapeHtml(i.category) + '" maxlength="40" required>' +
+    '<input type="text" name="note" value="' + escapeHtml(i.note || "") + '" maxlength="120">' +
+    '<div class="editrow"><button type="submit" class="sm">' + t("save") + '</button>' +
+    '<button type="button" class="ghost sm" data-editcancel="1">' + t("back") + '</button></div>' +
+    '</form>';
+}
+
+/* ================= CSV EXPORT ================= */
+function csvEsc(v) {
+  const s = String(v == null ? "" : v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadFile(name, text, mime) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function downloadCsv(name, rows) {
+  downloadFile(name, "\uFEFF" + rows.map(r => r.map(csvEsc).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  showMsg(t("csvDone"));
+}
+function exportKhorochCsv(type) {
+  const list = periodItems(type).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const rows = [["date", "type", "category", "amount", "note"]].concat(
+    list.map(i => [i.date, type === "income" ? "aay" : "kharch", i.category, i.amount, i.note || ""]));
+  downloadCsv("hisab-" + type + "-" + todayStr() + ".csv", rows);
+}
+document.getElementById("csvKharch").addEventListener("click", () => {
+  const rows = [["date", "type", "category", "amount", "note"]].concat(
+    items.slice().sort((a, b) => a.date.localeCompare(b.date)).map(i => [i.date, i.type === "income" ? "aay" : "kharch", i.category, i.amount, i.note || ""]));
+  downloadCsv("hisab-sob-" + todayStr() + ".csv", rows);
+});
+document.getElementById("csvLoan").addEventListener("click", () => {
+  const rows = [["date", "person", "phone", "kind", "amount", "due", "note"]].concat(
+    loans.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => [l.date, l.person, l.phone || "", l.kind, l.amount, l.ddate || "", l.note || ""]));
+  downloadCsv("dar-nil-" + todayStr() + ".csv", rows);
+});
+
+/* ================= DARK MODE & SHORTCUTS ================= */
+function applyMode() {
+  document.documentElement.dataset.mode = settings.dark ? "dark" : "light";
+  if (settings.hsv) applyColor(settings.hsv, false);
+  const b = document.getElementById("darkBtn");
+  if (b) b.textContent = t("darkBtn") + (settings.dark ? " ✓" : "");
+}
+document.getElementById("darkBtn").addEventListener("click", () => {
+  settings.dark = !settings.dark;
+  persist(SET_KEY, settings);
+  applyMode();
+});
+function handleParams() {
+  const p = new URLSearchParams(location.search);
+  if (p.get("sub") === "expense" || p.get("sub") === "income") sub = p.get("sub");
+  const tab = p.get("tab");
+  if (tab === "notes") { showTab("notes"); renderNotebook(); }
+  else if (tab === "note") { showTab("note"); renderNotes(); }
+  else if (tab === "report") { showTab("report"); renderReport(); }
+  else if (tab === "loan") { showTab("loan"); showLoanPage(1); }
+  else { showTab("khoroch"); renderKhoroch(); }
+  if (p.get("focus")) setTimeout(() => {
+    const el = KB.querySelector('input[name="amount"]');
+    if (el) el.focus();
+  }, 60);
+}
+
+/* ================= REMINDERS ================= */
+function nextDate(d, rep) {
+  const x = new Date(d + "T00:00:00");
+  if (rep === "daily") x.setDate(x.getDate() + 1);
+  else if (rep === "weekly") x.setDate(x.getDate() + 7);
+  else if (rep === "monthly") x.setMonth(x.getMonth() + 1);
+  return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+}
+function markDone(n) {
+  const today = todayStr();
+  if (n.repeat && n.repeat !== "none" && n.date) {
+    do { n.date = nextDate(n.date, n.repeat); } while (n.date <= today);
+  } else {
+    n.done = true;
+  }
+  persist(NOTE_KEY, notes);
+  showMsg(t("doneMsg"));
+  renderAll();
+}
+function dueReminders() {
+  const today = todayStr();
+  return notes.filter(n => !n.done && n.date && n.date <= today)
+    .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+}
+function renderBanner() {
+  const due = dueReminders();
+  const el = document.getElementById("dueBanner");
+  if (!due.length) { el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="card" style="border-color:var(--warn);">' +
+    '<b>' + t("bannerTitle") + ' (' + due.length + ')</b>' +
+    '<ul class="list" style="margin-top:6px;">' + due.map(n =>
+      '<li class="item"><span>' + escapeHtml(n.text) + '</span>' +
+      '<button class="sm" data-rdone="' + n.id + '">' + t("markDone") + '</button></li>').join("") +
+    '</ul></div>';
+}
+function remItem(n, today, cls) {
+  const when = n.date ? n.date + (n.time ? " " + n.time : "") : "";
+  const rep = n.repeat && n.repeat !== "none" ? " · " + t("rep_" + n.repeat) : "";
+  let badge = "";
+  if (!n.done && n.date) {
+    if (n.date < today) badge = ' <span class="overdue">' + t("peroyeche") + '</span>';
+    else if (n.date === today) badge = ' <span class="inc">' + t("aaj") + '</span>';
+  }
+  return '<div class="note ' + cls + '"><div class="txt"><b>' + escapeHtml(n.text) + '</b>' +
+    '<div class="when">' + escapeHtml(when) + escapeHtml(rep) + badge + '</div></div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px;">' +
+      (n.done ? '' : '<button class="sm" data-rdone="' + n.id + '">' + t("markDone") + '</button>') +
+      '<button class="del" data-rdel="' + n.id + '" aria-label="' + t("deleteLbl") + '">&times;</button>' +
+    '</div></div>';
+}
+function byWhen(a, b) { return (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")); }
+function renderNotes() {
+  const today = todayStr();
+  const active = notes.filter(n => !n.done);
+  const due = active.filter(n => n.date && n.date <= today).sort(byWhen);
+  const later = active.filter(n => n.date && n.date > today).sort(byWhen);
+  const nodate = active.filter(n => !n.date);
+  const done = notes.filter(n => n.done);
+  const box = document.getElementById("noteList");
+  if (!notes.length) { box.innerHTML = '<div class="empty">' + t("noNote") + '</div>'; renderBanner(); return; }
+  let html = "";
+  if (due.length) html += '<h2>' + t("dueNow") + '</h2>' + due.map(n => remItem(n, today, "due")).join("");
+  if (later.length) html += '<h2>' + t("upcoming") + '</h2>' + later.map(n => remItem(n, today, "")).join("");
+  if (nodate.length) html += '<h2>' + t("noDate") + '</h2>' + nodate.map(n => remItem(n, today, "")).join("");
+  if (done.length) html += '<details class="doneSec"><summary>' + t("doneList") + ' (' + done.length + ')</summary>' +
+    done.map(n => remItem(n, today, "")).join("") + '</details>';
+  box.innerHTML = html;
+  renderBanner();
+}
+document.getElementById("noteForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = document.getElementById("noteText").value.trim();
+  if (!text) { showMsg(t("reminderNeed"), true); return; }
+  notes.push({
+    id: Date.now(),
+    text,
+    date: document.getElementById("noteDate").value || "",
+    time: document.getElementById("noteTime").value || "",
+    repeat: document.getElementById("noteRepeat").value || "none",
+    done: false
+  });
+  if (!persist(NOTE_KEY, notes)) return;
+  document.getElementById("noteText").value = "";
+  document.getElementById("noteDate").value = "";
+  document.getElementById("noteTime").value = "";
+  document.getElementById("noteRepeat").value = "none";
+  showMsg(t("reminderSaved"));
+  renderAll();
+});
+document.addEventListener("click", e => {
+  const done = e.target.closest("[data-rdone]");
+  if (done) {
+    const n = notes.find(x => String(x.id) === done.dataset.rdone);
+    if (n) markDone(n);
+    return;
+  }
+  const del = e.target.closest("[data-rdel]");
+  if (del) {
+    twoStep(del, () => {
+      notes = notes.filter(x => String(x.id) !== del.dataset.rdel);
+      persist(NOTE_KEY, notes);
+      renderAll();
+    });
+  }
+});
+function notifyDue() {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const today = todayStr();
+    if (localStorage.getItem(NOTIFY_KEY) === today) return;
+    const due = dueReminders();
+    if (!due.length) return;
+    localStorage.setItem(NOTIFY_KEY, today);
+    const body = due.map(n => n.text).join("\n");
+    if (navigator.serviceWorker && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification(t("bannerTitle"), { body, tag: "due-" + today })).catch(() => {});
+    } else {
+      new Notification(t("bannerTitle"), { body });
+    }
+  } catch (err) {}
+}
+document.getElementById("notifBtn").addEventListener("click", () => {
+  if (!("Notification" in window)) { showMsg(t("notifNA"), true); return; }
+  Notification.requestPermission().then(p => {
+    showMsg(p === "granted" ? t("notifOn") : t("notifOff"), p !== "granted");
+    notifyDue();
+  });
+});
+
+/* ================= NOTEBOOK (📝) ================= */
+function saveNb() { return persist(NB_KEY, nb); }
+function renderNbThumbs() {
+  document.getElementById("nbThumbs").innerHTML = nbFiles.map((f, i) =>
+    '<div class="wrapimg"><img data-ref="' + f + '" data-nbview="' + i + '" alt="img"><span class="x" data-nbx="' + i + '">&times;</span></div>').join("");
+}
+function renderNotebook() {
+  const tags = [...new Set(nb.map(n => n.tag).filter(Boolean))].sort();
+  document.getElementById("nbTags").innerHTML = [
+    '<button data-tag="" class="' + (!nbTagF ? "on" : "") + '">' + t("nbAll") + '</button>'
+  ].concat(tags.map(g => '<button data-tag="' + escapeHtml(g) + '" class="' + (nbTagF === g ? "on" : "") + '">' + escapeHtml(g) + '</button>')).join("");
+  const q = nbQ.trim().toLowerCase();
+  let list = nb.slice().sort((a, b) => b.updated - a.updated);
+  if (nbTagF) list = list.filter(n => n.tag === nbTagF);
+  if (q) list = list.filter(n => (n.title || "").toLowerCase().includes(q) || (n.body || "").toLowerCase().includes(q));
+  const box = document.getElementById("nbList");
+  if (!list.length) { box.innerHTML = '<div class="empty">' + t("nbEmpty") + '</div>'; return; }
+  box.innerHTML = list.map(n => {
+    const title = n.title || (n.body || "").split("\n")[0].slice(0, 60) || "—";
+    const rest = (n.body || "").replace(/\s+/g, " ").slice(0, 120);
+    const dt = new Date(n.updated).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", { day: "numeric", month: "short", year: "numeric" });
+    const meta = (n.tag ? "#" + escapeHtml(n.tag) + " · " : "") + (n.files && n.files.length ? "📷 " + n.files.length + " · " : "") + dt;
+    return '<div class="nbcard" data-nbopen="' + n.id + '"><b>' + escapeHtml(title) + '</b>' +
+      '<div class="prev">' + escapeHtml(rest) + '</div><div class="sub" style="margin-top:4px;">' + meta + '</div></div>';
+  }).join("");
+}
+function _unusedOldNotebookRender() {
+  const q = nbQ.trim().toLowerCase();
+  let list = nb.slice().sort((a, b) => b.updated - a.updated);
+  if (q) list = list.filter(n => (n.title || "").toLowerCase().includes(q) || (n.body || "").toLowerCase().includes(q));
+  const box = document.getElementById("nbList");
+  if (!list.length) { box.innerHTML = '<div class="empty">' + t("nbEmpty") + '</div>'; return; }
+  box.innerHTML = list.map(n => {
+    const title = n.title || (n.body || "").split("\n")[0].slice(0, 60) || "—";
+    const rest = (n.body || "").replace(/\s+/g, " ").slice(0, 120);
+    const dt = new Date(n.updated).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-US", { day: "numeric", month: "short", year: "numeric" });
+    return '<div class="nbcard" data-nbopen="' + n.id + '"><b>' + escapeHtml(title) + '</b>' +
+      '<div class="prev">' + escapeHtml(rest) + '</div><div class="sub" style="margin-top:4px;">' + dt + '</div></div>';
+  }).join("");
+}
+function openEditor(id) {
+  nbEditId = id;
+  const n = id ? nb.find(x => String(x.id) === String(id)) : null;
+  document.getElementById("nbTitle").value = n ? n.title || "" : "";
+  document.getElementById("nbBody").value = n ? n.body || "" : "";
+  document.getElementById("nbDelete").classList.toggle("hidden", !n);
+  document.getElementById("nbEditor").classList.remove("hidden");
+  document.getElementById("nbListWrap").classList.add("hidden");
+  document.getElementById("newNoteBtn").classList.add("hidden");
+  document.getElementById("nbTag").value = n ? n.tag || "" : "";
+  nbFiles = n && n.files ? n.files.slice() : [];
+  renderNbThumbs();
+  document.getElementById("nbTitle").focus();
+}
+function closeEditor() {
+  nbEditId = null;
+  document.getElementById("nbEditor").classList.add("hidden");
+  document.getElementById("nbListWrap").classList.remove("hidden");
+  document.getElementById("newNoteBtn").classList.remove("hidden");
+  renderNotebook();
+}
+document.getElementById("nbList").addEventListener("click", e => {
+  const c = e.target.closest("[data-nbopen]");
+  if (c) openEditor(c.dataset.nbopen);
+});
+document.getElementById("nbSearch").addEventListener("input", e => { nbQ = e.target.value; renderNotebook(); });
+document.getElementById("newNoteBtn").addEventListener("click", () => openEditor(null));
+document.getElementById("nbBack").addEventListener("click", closeEditor);
+document.getElementById("nbSave").addEventListener("click", () => {
+  const title = document.getElementById("nbTitle").value.trim();
+  const body = document.getElementById("nbBody").value;
+  const tag = document.getElementById("nbTag").value.trim();
+  if (!title && !body.trim() && !nbFiles.length) { showMsg(t("nbNeed"), true); return; }
+  if (nbEditId) {
+    const n = nb.find(x => String(x.id) === String(nbEditId));
+    if (n) { n.title = title; n.body = body; n.tag = tag; n.files = nbFiles.slice(); n.updated = Date.now(); }
+  } else {
+    nb.push({ id: Date.now(), title, body, tag, files: nbFiles.slice(), updated: Date.now() });
+  }
+  if (!saveNb()) return;
+  showMsg(t("nbSaved"));
+  closeEditor();
+});
+document.getElementById("nbDelete").addEventListener("click", e => {
+  const btn = e.currentTarget;
+  if (!nbEditId) return;
+  twoStep(btn, () => {
+    nb = nb.filter(x => String(x.id) !== String(nbEditId));
+    saveNb();
+    closeEditor();
+  });
+});
+
+document.getElementById("nbTags").addEventListener("click", e => {
+  const b = e.target.closest("[data-tag]");
+  if (!b) return;
+  nbTagF = b.dataset.tag;
+  renderNotebook();
+});
+document.getElementById("nbFiles").addEventListener("change", async e => {
+  for (const f of Array.from(e.target.files || [])) {
+    try { nbFiles.push(await savePhoto(await compressImage(f))); }
+    catch (err) { showMsg(t("picErr"), true); }
+  }
+  e.target.value = "";
+  renderNbThumbs();
+});
+document.getElementById("nbThumbs").addEventListener("click", e => {
+  const x = e.target.closest("[data-nbx]");
+  if (x) { nbFiles.splice(Number(x.dataset.nbx), 1); renderNbThumbs(); return; }
+  const im = e.target.closest("[data-nbview]");
+  if (im) {
+    photoSrc(nbFiles[Number(im.dataset.nbview)]).then(s => { document.getElementById("lbImg").src = s; });
+    document.getElementById("lb").classList.remove("hidden");
+  }
+});
+
+/* ================= REPORT ================= */
+function sumOf(arr, type) { return arr.filter(i => i.type === type).reduce((s, i) => s + i.amount, 0); }
+function renderReport() {
+  const RB = document.getElementById("reportBox");
+  const mk = ymKey(view);
+  const monthArr = items.filter(i => i.date.slice(0, 7) === mk);
+  const inc = sumOf(monthArr, "income"), exp = sumOf(monthArr, "expense");
+  const loc = lang === "bn" ? "bn-BD" : "en-US";
+  const months = [];
+  for (let k = 11; k >= 0; k--) {
+    const d = new Date(view.getFullYear(), view.getMonth() - k, 1);
+    const arr = items.filter(i => i.date.slice(0, 7) === ymKey(d));
+    months.push({ label: d.toLocaleDateString(loc, { month: "short" }), inc: sumOf(arr, "income"), exp: sumOf(arr, "expense") });
+  }
+  const maxV = Math.max(1, ...months.map(m => Math.max(m.inc, m.exp)));
+  const bars = months.map(m =>
+    '<div class="mcol"><div class="mbars">' +
+      '<div class="mb inc" style="height:' + (m.inc / maxV * 100).toFixed(1) + '%"></div>' +
+      '<div class="mb exp" style="height:' + (m.exp / maxV * 100).toFixed(1) + '%"></div>' +
+    '</div><div class="mlbl">' + m.label + '</div></div>'
+  ).join("");
+  const byCat = {};
+  monthArr.filter(i => i.type === "expense").forEach(i => { byCat[i.category] = (byCat[i.category] || 0) + i.amount; });
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const bd = entries.length
+    ? entries.map(([c, v]) => {
+        const pct = exp ? (v / exp) * 100 : 0;
+        return '<div class="bd-row"><span>' + iconFor(c) + ' ' + escapeHtml(c) + '</span><span>' + fmt(v) + '</span>' +
+          '<div class="bar"><div style="width:' + pct.toFixed(1) + '%;background:var(--expense)"></div></div>' +
+          '<span class="sub">' + pct.toFixed(1) + '%</span></div>';
+      }).join("")
+    : '<div class="empty">' + t("noData") + '</div>';
+  const net = inc - exp;
+  RB.innerHTML =
+    '<div class="card">' +
+      '<div class="monthnav"><button class="ghost" data-rep="prev">&larr;</button><strong>' + monthLabel() + '</strong><button class="ghost" data-rep="next">&rarr;</button></div>' +
+      '<div class="summary">' +
+        '<div><div class="label">' + t("monthAay") + '</div><div class="val inc">' + fmt(inc) + '</div></div>' +
+        '<div><div class="label">' + t("monthKharch") + '</div><div class="val exp">' + fmt(exp) + '</div></div>' +
+        '<div><div class="label">' + t("monthNet") + '</div><div class="val ' + (net >= 0 ? "inc" : "exp") + '">' + fmt(net) + '</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><h2>' + t("last12") + '</h2>' +
+      '<div class="chart">' + bars + '</div>' +
+      '<div class="legend"><span class="dot inc"></span>' + t("aay") + ' <span class="dot exp"></span>' + t("kharch") + '</div>' +
+    '</div>' +
+    '<div class="card"><h2>' + t("topKharch") + '</h2>' + bd + '</div>';
+}
+document.getElementById("reportBox").addEventListener("click", e => {
+  const b = e.target.closest("[data-rep]");
+  if (!b) return;
+  view = b.dataset.rep === "prev"
+    ? new Date(view.getFullYear(), view.getMonth() - 1, 1)
+    : new Date(view.getFullYear(), view.getMonth() + 1, 1);
+  renderAll();
+});
+
+/* ================= PIN LOCK ================= */
+function pinHash(p) {
+  let h = 7;
+  for (const c of p) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return "h" + h;
+}
+function checkLock() {
+  document.getElementById("lock").classList.toggle("hidden", !settings.pin || pinUnlocked);
+}
+function renderPinHint() {
+  const hint = document.getElementById("pinHint");
+  if (hint) hint.textContent = settings.pin ? t("pinOn") : t("pinOff");
+  const rm = document.getElementById("pinRemoveBtn");
+  if (rm) rm.classList.toggle("hidden", !settings.pin);
+  const db = document.getElementById("darkBtn");
+  if (db) db.textContent = t("darkBtn") + (settings.dark ? " ✓" : "");
+}
+document.getElementById("unlockBtn").addEventListener("click", () => {
+  const v = document.getElementById("lockPin").value.trim();
+  if (pinHash(v) === settings.pin) {
+    pinUnlocked = true;
+    document.getElementById("lockPin").value = "";
+    document.getElementById("lockMsg").textContent = "";
+    checkLock();
+  } else {
+    document.getElementById("lockMsg").textContent = t("pinWrong");
+  }
+});
+document.getElementById("lockPin").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("unlockBtn").click();
+});
+document.getElementById("pinSaveBtn").addEventListener("click", () => {
+  const cur = document.getElementById("pinCur").value.trim();
+  const nw = document.getElementById("pinNew").value.trim();
+  if (settings.pin && pinHash(cur) !== settings.pin) { showMsg(t("pinWrong"), true); return; }
+  if (!/^\d{4}$/.test(nw)) { showMsg(t("pinNeed4"), true); return; }
+  settings.pin = pinHash(nw);
+  persist(SET_KEY, settings);
+  document.getElementById("pinCur").value = "";
+  document.getElementById("pinNew").value = "";
+  showMsg(t("pinSaved"));
+  renderPinHint();
+});
+document.getElementById("pinRemoveBtn").addEventListener("click", () => {
+  const cur = document.getElementById("pinCur").value.trim();
+  if (pinHash(cur) !== settings.pin) { showMsg(t("pinWrong"), true); return; }
+  settings.pin = "";
+  persist(SET_KEY, settings);
+  document.getElementById("pinCur").value = "";
+  showMsg(t("pinRemoved"));
+  renderPinHint();
+});
+
+/* ================= COLOUR ================= */
+const WC = document.getElementById("wheel");
+const wctx = WC.getContext("2d");
+const W = 240, C = W / 2, OUT = C - 2, IN = C - 30;
+let dragMode = null;
+
+function hsvToRgb(h, s, v) {
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+function rgbToHex(rgb) { return "#" + rgb.map(v => v.toString(16).padStart(2, "0")).join(""); }
+function hslStr(h, s, l) { return "hsl(" + h + "," + (s * 100) + "%," + (l * 100) + "%)"; }
+
+function drawWheel() {
+  wctx.clearRect(0, 0, W, W);
+  const grad = wctx.createConicGradient(0, C, C);
+  for (let i = 0; i <= 360; i += 30) grad.addColorStop(i / 360, "hsl(" + i + ",100%,50%)");
+  wctx.fillStyle = grad;
+  wctx.beginPath(); wctx.arc(C, C, OUT, 0, Math.PI * 2); wctx.fill();
+  wctx.globalCompositeOperation = "destination-out";
+  wctx.beginPath(); wctx.arc(C, C, IN, 0, Math.PI * 2); wctx.fill();
+  wctx.globalCompositeOperation = "source-over";
+  const side = IN * 1.3, x0 = C - side / 2, y0 = C - side / 2;
+  wctx.fillStyle = "hsl(" + hsv.h + ",100%,50%)";
+  wctx.fillRect(x0, y0, side, side);
+  const wg = wctx.createLinearGradient(x0, 0, x0 + side, 0);
+  wg.addColorStop(0, "rgba(255,255,255,1)"); wg.addColorStop(1, "rgba(255,255,255,0)");
+  wctx.fillStyle = wg; wctx.fillRect(x0, y0, side, side);
+  const bg = wctx.createLinearGradient(0, y0, 0, y0 + side);
+  bg.addColorStop(0, "rgba(0,0,0,0)"); bg.addColorStop(1, "rgba(0,0,0,1)");
+  wctx.fillStyle = bg; wctx.fillRect(x0, y0, side, side);
+  const ang = hsv.h * Math.PI / 180, rm = (OUT + IN) / 2;
+  wctx.lineWidth = 3; wctx.strokeStyle = "#fff";
+  wctx.beginPath(); wctx.arc(C + Math.cos(ang) * rm, C + Math.sin(ang) * rm, 8, 0, Math.PI * 2); wctx.stroke();
+  wctx.beginPath(); wctx.arc(x0 + hsv.s * side, y0 + (1 - hsv.v) * side, 7, 0, Math.PI * 2); wctx.stroke();
+}
+function applyColor(newHsv, save = true) {
+  hsv = newHsv;
+  const hex = rgbToHex(hsvToRgb(hsv.h, hsv.s, hsv.v));
+  const sat = Math.max(0.35, hsv.s);
+  document.documentElement.style.setProperty("--accent", hex);
+  const dk = document.documentElement.dataset.mode === "dark";
+  const txtC = dk ? "#e8ecf4" : "#1d2433";
+  const css = "html,body{background:" + (dk ? "#14171f" : hslStr(hsv.h, sat * 0.25, 0.97)) + " !important;color:" + txtC + " !important}" +
+    ".card:not([style]),.person,.note,.nbcard{background:" + (dk ? "#1e2330" : hslStr(hsv.h, sat * 0.5, 0.99)) + " !important;color:" + txtC + " !important}";
+  let st = document.getElementById("themeStyle");
+  if (!st) { st = document.createElement("style"); st.id = "themeStyle"; document.head.appendChild(st); }
+  st.textContent = css;
+  document.getElementById("swatch").style.background = hex;
+  document.getElementById("hexTxt").textContent = hex.toUpperCase();
+  drawWheel();
+  if (save) { settings.hsv = hsv; persist(SET_KEY, settings); }
+}
+function pointerToColor(ev) {
+  const r = WC.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * (W / r.width), y = (ev.clientY - r.top) * (W / r.height);
+  if (dragMode === "hue") {
+    let deg = Math.atan2(y - C, x - C) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    applyColor({ h: deg, s: hsv.s, v: hsv.v });
+  } else {
+    const side = IN * 1.3, x0 = C - side / 2, y0 = C - side / 2;
+    const s = Math.min(1, Math.max(0, (x - x0) / side));
+    const v = Math.min(1, Math.max(0, 1 - (y - y0) / side));
+    applyColor({ h: hsv.h, s, v });
+  }
+}
+WC.addEventListener("pointerdown", ev => {
+  const r = WC.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * (W / r.width), y = (ev.clientY - r.top) * (W / r.height);
+  dragMode = Math.hypot(x - C, y - C) > IN ? "hue" : "sv";
+  WC.setPointerCapture(ev.pointerId);
+  pointerToColor(ev);
+});
+WC.addEventListener("pointermove", ev => { if (dragMode) pointerToColor(ev); });
+WC.addEventListener("pointerup", () => { dragMode = null; });
+WC.addEventListener("pointercancel", () => { dragMode = null; });
+document.getElementById("resetColor").addEventListener("click", () => {
+  document.documentElement.style.removeProperty("--accent");
+  const ts = document.getElementById("themeStyle"); if (ts) ts.remove();
+  hsv = { h: 225, s: 0.7, v: 0.9 };
+  settings.hsv = null;
+  persist(SET_KEY, settings);
+  document.getElementById("hexTxt").textContent = "";
+  document.getElementById("swatch").style.background = "";
+  drawWheel();
+});
+
+/* ================= SETTINGS / TABS ================= */
+document.getElementById("openSettings").addEventListener("click", () => {
+  document.getElementById("settingsView").classList.remove("hidden");
+  drawWheel();
+  renderPinHint();
+});
+document.getElementById("closeSettings").addEventListener("click", () => document.getElementById("settingsView").classList.add("hidden"));
+document.getElementById("settingsView").addEventListener("click", e => {
+  if (e.target.id === "settingsView") document.getElementById("settingsView").classList.add("hidden");
+});
+function setLang(l) {
+  lang = l;
+  settings.lang = l;
+  persist(SET_KEY, settings);
+  applyLang();
+}
+document.getElementById("langBn").addEventListener("click", () => setLang("bn"));
+document.getElementById("langEn").addEventListener("click", () => setLang("en"));
+
+let currentTab = "khoroch";
+function showTab(which) {
+  currentTab = which;
+  document.getElementById("viewKhoroch").classList.toggle("hidden", which !== "khoroch");
+  document.getElementById("viewLoan").classList.toggle("hidden", which !== "loan");
+  document.getElementById("viewNote").classList.toggle("hidden", which !== "note");
+  document.getElementById("viewReport").classList.toggle("hidden", which !== "report");
+  document.getElementById("viewNotes").classList.toggle("hidden", which !== "notes");
+  document.getElementById("tabKhoroch").classList.toggle("on", which === "khoroch");
+  document.getElementById("tabLoan").classList.toggle("on", which === "loan");
+  document.getElementById("tabNote").classList.toggle("on", which === "note");
+  document.getElementById("tabReport").classList.toggle("on", which === "report");
+  document.getElementById("quickNote").classList.toggle("on", which === "notes");
+}
+document.getElementById("tabKhoroch").addEventListener("click", () => { showTab("khoroch"); renderKhoroch(); });
+document.getElementById("tabLoan").addEventListener("click", () => { showTab("loan"); showLoanPage(loanSub); });
+document.getElementById("tabNote").addEventListener("click", () => { showTab("note"); renderNotes(); });
+document.getElementById("tabReport").addEventListener("click", () => { showTab("report"); renderReport(); });
+document.getElementById("quickNote").addEventListener("click", () => { showTab("notes"); closeEditor(); });
+
+/* ================= BACKUP ================= */
+document.getElementById("exportBtn").addEventListener("click", async () => {
+  const loansOut = await resolveFiles(loans);
+  const nbOut = await resolveFiles(nb);
+  const data = { app: "nijer-hisab", version: 9, exportedAt: new Date().toISOString(), items, loans: loansOut, notes, nb: nbOut, recurring, customCats, catTypes, catOrder, settings };
+  const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "nijer-hisab-backup-" + todayStr() + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showMsg(t("backupDone"));
+});
+document.getElementById("importFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  let d = null;
+  try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
+  if (!d || d.app !== "nijer-hisab" || !Array.isArray(d.items)) {
+    showMsg(t("backupBad"), true);
+    e.target.value = "";
+    return;
+  }
+  items = d.items;
+  loans = await convertFiles((Array.isArray(d.loans) ? d.loans : []).map(l => Object.assign({ phone: "", ddate: "", files: [] }, l)));
+  notes = (Array.isArray(d.notes) ? d.notes : []).map(n => Object.assign({ time: "", repeat: "none", done: false, date: "" }, n));
+  nb = await convertFiles(Array.isArray(d.nb) ? d.nb : []);
+  recurring = Array.isArray(d.recurring) ? d.recurring : [];
+  persist(REC_KEY, recurring);
+  customCats = Array.isArray(d.customCats) ? d.customCats : [];
+  catTypes = d.catTypes || {};
+  catOrder = Array.isArray(d.catOrder) ? d.catOrder : [];
+  if (d.settings) settings = Object.assign({ lang: "bn", hsv: null, pin: "" }, d.settings);
+  persist(KEY, items); persist(LOAN_KEY, loans); persist(NOTE_KEY, notes); persist(NB_KEY, nb);
+  persist(CAT_KEY, customCats); persist(CATTYPE_KEY, catTypes); persist(CATORDER_KEY, catOrder);
+  persist(SET_KEY, settings);
+  e.target.value = "";
+  lang = settings.lang || "bn";
+  if (settings.hsv) applyColor(settings.hsv, false);
+  applyLang();
+  showMsg(t("restoreDone"));
+});
+
+/* ================= RENDER ALL ================= */
+function renderAll() {
+  renderKhoroch();
+  renderLoans();
+  renderNotes();
+  renderReport();
+  renderNotebook();
+}
+
+/* ================= INIT ================= */
+document.getElementById("ldate").value = todayStr();
+document.getElementById("noteDate").value = "";
+loadAll();
+generateRecurring();
+applyMode();
+applyLang();
+handleParams();
+migrateLegacy().then(() => renderAll()).catch(() => {});
+drawWheel();
+checkLock();
+notifyDue();
+setInterval(notifyDue, 30 * 60 * 1000);
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
