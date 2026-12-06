@@ -1838,7 +1838,7 @@ function applyPayload(p) {
 // Newest copy wins: if cloud was changed after this phone's last edit, cloud data is loaded.
 function withTimeout(promise, ms) {
   return new Promise((res, rej) => {
-    const timer = setTimeout(() => rej(new Error("timeout")), ms);
+    const timer = setTimeout(() => rej(new Error("timeout at " + (window.cloudStep || "start"))), ms);
     promise.then(v => { clearTimeout(timer); res(v); }, e => { clearTimeout(timer); rej(e); });
   });
 }
@@ -1951,7 +1951,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { initializeFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyATmIMPMvW1AY8Hu9wHtPNU7L-b39Xkcds",
@@ -1962,18 +1962,21 @@ const app = initializeApp({
   appId: "1:846834324614:web:b36fede242880db0edad07"
 });
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, { experimentalForceLongPolling: true });
 
 async function currentUid() {
+  window.cloudStep = "login";
   if (!auth.currentUser) await signInAnonymously(auth);
   return auth.currentUser.uid;
 }
 window.cloudPush = async payload => {
   const uid = await currentUid();
+  window.cloudStep = "write";
   await setDoc(doc(db, "hisab", uid, "data", "main"), payload);
 };
 window.cloudPull = async () => {
   const uid = await currentUid();
+  window.cloudStep = "read";
   const snap = await getDoc(doc(db, "hisab", uid, "data", "main"));
   return snap.exists() ? snap.data() : null;
 };
