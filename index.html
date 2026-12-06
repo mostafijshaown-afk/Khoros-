@@ -1764,7 +1764,7 @@ document.getElementById("tabReport").addEventListener("click", () => { showTab("
 document.getElementById("quickNote").addEventListener("click", () => { showTab("notes"); closeEditor(); });
 
 /* ================= CLOUD SYNC (Firebase) ================= */
-const FS_BASE = "https://firestore.googleapis.com/v1/projects/my-khoros/databases/(default)/documents/hisab/";
+const FS_BASE = "https://firestore.googleapis.com/v1/projects/my-khoros/databases/default/documents/hisab/";
 async function fsHeaders() {
   const tok = await window.cloudToken();
   if (!tok) throw new Error("not signed in");
